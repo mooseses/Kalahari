@@ -35,7 +35,7 @@ function follow() {
     prefs.setBoolPref(VERTICAL, true); // brings the new sidebar and its button with it
     // As in Safari, the tabs begin as a narrow column of icons. The button of the sidebar and
     // its edge make it wider.
-    isVertical() && setSidebars({ launcherExpanded: false });
+    isVertical() && setSidebars(state => (state.launcherExpanded = false));
   } else if (!wanted && isVertical()) {
     prefs.setBoolPref(VERTICAL, false);
     restore();
@@ -50,17 +50,22 @@ function restore() {
   }
   const { revamp, button, isVisible } = JSON.parse(prefs.getStringPref(PREVIOUS));
   prefs.clearUserPref(PREVIOUS);
-  revamp ? setSidebars({ launcherVisible: isVisible }) : prefs.clearUserPref(REVAMP);
+  revamp ? setSidebars(state => show(state, isVisible)) : prefs.clearUserPref(REVAMP);
   button || CustomizableUI.removeWidgetFromArea(BUTTON);
+}
+
+/* Later versions of Firefox keep the choice of the user apart from what is visible. */
+function show(state, isVisible) {
+  state["userLauncherVisible" in state ? "userLauncherVisible" : "launcherVisible"] = isVisible;
 }
 
 /* Changes the state of the sidebar in every window, as soon as Firefox has finished its own
  * changes there. */
-function setSidebars(values) {
+function setSidebars(change) {
   for (const window of Services.wm.getEnumerator("navigator:browser")) {
     window.setTimeout(() => {
       const state = window.SidebarController?._state;
-      state && Object.assign(state, values);
+      state && change(state);
     }, 0);
   }
 }
