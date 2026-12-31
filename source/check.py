@@ -53,9 +53,9 @@ const { height } = document.getElementById("navigator-toolbox").getBoundingClien
 return [Math.round(height), !!gBrowser.tabContainer.verticalMode];
 """
 
-MESSAGES = """
+MESSAGES = r"""
 return Services.console.getMessageArray().map(entry => String(entry.message ?? entry))
-  .filter(text => /kalahari/i.test(text)).map(text => text.slice(0, 300)).slice(0, 8);
+  .filter(text => /chrome:\/\/kalahari|Kalahari:/.test(text)).map(text => text.slice(0, 300)).slice(0, 8);
 """
 
 

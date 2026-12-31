@@ -1555,6 +1555,22 @@
       height: var(--ct-icon-size) !important;
     }
 
+    /* The picture of Firefox's VPN contains these letters and is three times as wide. */
+    &#ipprotection-button {
+      width: 60px;
+
+      > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+        width: 54px !important;
+        padding: 6px 3px !important;
+        border-radius: 99px !important;
+      }
+
+      > .toolbarbutton-badge-stack :is(.toolbarbutton-icon, .toolbarbutton-icon-image, .ipprotection-icon-layer) {
+        width: 48px !important;
+        height: 16px !important;
+      }
+    }
+
     /* The pictures of extensions stay sharp only in this size. */
     &.webextension-browser-action,
     .webextension-browser-action > & {
@@ -1835,6 +1851,21 @@
           inset-block: 0;
           inset-inline-start: calc(6px - var(--ct-start));
           margin-block: auto;
+        }
+
+        /* The words "Not Secure" take up space, and the address begins after them. It remains
+         * in the middle of the field as long as it is short enough. */
+        &:has(> #trust-icon-container.insecure) {
+          &::after {
+            flex-basis: 79px !important; /* the same space at the other end */
+          }
+
+          > #trust-icon-container {
+            position: relative;
+            order: -1;
+            inset-inline-start: calc(2px - var(--ct-start));
+            margin-inline-end: calc(14px - var(--ct-start)) !important;
+          }
         }
       }
     }

@@ -60,6 +60,23 @@
       border-block-width: 0 !important;
     }
 
+    /* Firefox insists on one third of the field for the address beside the two spaces. */
+    @media -moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate") {
+      &:not([focused], [open]) > .urlbar-input-container {
+        > .urlbar-input-box {
+          min-width: min-content !important;
+        }
+
+        #urlbar-input {
+          max-width: calc(100cqi - var(--ct-label, 0px)) !important;
+        }
+
+        &:has(> #trust-icon-container.insecure) {
+          --ct-label: 79px;
+        }
+      }
+    }
+
     .searchmode-switcher {
       --button-background-color: transparent !important;
       margin-inline: 4px 2px !important;
