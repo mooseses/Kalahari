@@ -6,7 +6,7 @@ Version 1.10.0 is the first version of this project that is intended for a wider
 
 - The three tab layouts of Safari: Compact, Separate and Vertical, in light mode and in dark mode.
 - Two materials for the bar: glass on macOS, and a flat style on Linux and Windows. Either of these can be selected on every system.
-- On macOS, a bar through which the page remains visible while it is scrolled. The picture behind the bar is moved by Core Animation in the same frame as the page itself.
+- With the style `glass`, a bar through which the page remains visible while it is scrolled. On macOS with Firefox ESR 153, the picture behind the bar is moved by Core Animation in the same frame as the page itself.
 - On macOS, Liquid Glass for the buttons, and the translucent start page.
 - The movements of Safari for opening, closing, dragging and switching tabs, and a page that follows the fingers during a swipe to the previous or next page.
 - Tab groups, page menu, sound button, share button and the arrangement of the toolbar according to Safari.

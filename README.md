@@ -16,7 +16,8 @@ The current version is a public beta, whose contents are described in the [relea
 | Form | an add-on in a single file | `userChrome.css` and a small number of settings |
 | Tab groups, page menu, dragging and closing tabs | as in Safari | as in Firefox |
 | Color of the bar | taken from the page | provided by a theme, for example by [Adaptive Tab Bar Colour](https://github.com/atbc-org/Adaptive-Tab-Bar-Colour) |
-| Liquid Glass and visible page behind the bar | on macOS with Firefox ESR 153 | imitated glass |
+| Page visible behind the bar | with the style `glass`, on every system | not available |
+| Liquid Glass | on macOS with Firefox ESR 153, imitated elsewhere | imitated |
 
 The add-on offers the complete range of functions. The regular edition of Firefox only accepts add-ons with a signature by Mozilla, which is not available for extensions of this kind, and therefore relies on the stylesheet.
 
