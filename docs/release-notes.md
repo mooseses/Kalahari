@@ -7,7 +7,7 @@ Version 1.10.0 is the first version of this project that is intended for a wider
 - The three tab layouts of Safari: Compact, Separate and Vertical, in light mode and in dark mode.
 - Two materials for the bar: glass on macOS, and a flat style on Linux and Windows. Either of these can be selected on every system.
 - With the style `glass`, a bar through which the page remains visible while it is scrolled. On macOS with Firefox ESR 153, the picture behind the bar is moved by Core Animation in the same frame as the page itself.
-- On macOS, Liquid Glass for the buttons, and the translucent start page.
+- On macOS, Liquid Glass for the buttons. On macOS and Linux, the translucent start page.
 - The movements of Safari for opening, closing, dragging and switching tabs, and a page that follows the fingers during a swipe to the previous or next page.
 - Tab groups, page menu, sound button, share button and the arrangement of the toolbar according to Safari.
 - Individual settings for all of these behaviors, which are listed in [flags.md](flags.md).
@@ -21,6 +21,10 @@ Version 1.10.0 is the first version of this project that is intended for a wider
 - **Firefox 163.** The add-on considers the modules that Mozilla has moved in this version. If a module of the operating system cannot be loaded, only the native effects are omitted, while all other functions remain available.
 - **Buttons in front of the tabs.** All buttons that are placed next to each other share one capsule, in the same manner as the buttons behind the tabs. The sidebar button, the button for the tab groups, and the pair of back and forward retain capsules of their own.
 - **Outlines.** The fine line around each button is visible on both sides at every display scale. Below a scale of 200 %, individual sides were omitted previously, depending on the position of the button.
+- **Page behind the bar on Linux and in the Developer Edition.** The compositor of Firefox moves the picture behind the bar together with the page. With a mouse wheel, the distance between the two typically amounts to 1 to 3 milliseconds, whereas entire frames separated them in earlier versions.
+- **Home page on Linux.** With the style `glass`, the desktop is visible through the home page and through every new tab, in the same manner as on macOS.
+- **Inactive windows.** The outlines of the buttons consist of a single line of constant strength as long as another window is active.
+- **Suggestions.** The list below the address retains its position when the pointer enters or leaves the panel, and the typed words no longer move when the close button appears.
 - **Equal appearance in all versions.** Firefox ESR 153, Firefox 162 and Firefox 163 present the same sizes, distances and icons. The stylesheet contains the icons of Safari as well, which were reserved for the add-on in earlier versions.
 - **Separate and Vertical.** The label "Not Secure" is located in front of the address and no longer covers its beginning, and the VPN button of Firefox receives the width that its symbol requires. After a change from Vertical to another layout, the sidebar returns to its previous state.
 

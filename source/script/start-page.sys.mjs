@@ -1,8 +1,9 @@
-/* The home page as in Safari: one material of macOS fills the whole window, so that the
- * desktop shines through it, and the bar is only a little lighter than the page.
+/* The home page as in Safari: one material fills the whole window, so that the desktop shines
+ * through it, and the bar is only a little lighter than the page. On macOS, the system provides
+ * this material, and on Linux the stylesheet.
  *
- * The page stays as it is, apart from its plain background. With a wallpaper, or without
- * the views of macOS, nothing changes.
+ * The page stays as it is, apart from its plain background. With a wallpaper, or in a window
+ * that cannot be transparent, nothing changes.
  */
 
 const PAGES = /^about:(newtab|home)\b/;

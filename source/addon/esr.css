@@ -35,6 +35,7 @@
     --tab-selected-textcolor: currentColor !important;
     --tab-selected-color-scheme: inherit !important;
     --ct-lead: 28px !important;
+    --ct-lead-more: -0.5px !important;
   }
 
   #PersonalToolbar {

@@ -13,6 +13,7 @@
  */
 
 import { LiquidGlass } from "chrome://kalahari/content/liquid-glass.sys.mjs";
+import { PageStrip } from "chrome://kalahari/content/page-strip.sys.mjs";
 import { StartPage } from "chrome://kalahari/content/start-page.sys.mjs";
 import { STYLE, isFlat } from "chrome://kalahari/content/style.sys.mjs";
 import { MESSAGE, settings as shots, source } from "chrome://kalahari/content/page.sys.mjs";
@@ -65,7 +66,7 @@ const GAP = 8;
 // What Safari shows above the top of a page, in light and dark mode.
 const EMPTY = { light: [255, 255, 255], dark: [30, 30, 30] };
 
-// The home page in the material of macOS: how much white makes the bar lighter, and the
+// The home page, through which the desktop shines: how much white makes the bar lighter, and the
 // color that the tabs and buttons follow, since nobody knows what is behind the window.
 const START = {
   light: { alpha: 0.2, color: [235, 235, 234] },
@@ -149,11 +150,14 @@ export class PageGlass {
     this.wheel = { moves: [], factor: 1, isTrusted: false };
     this.isFlat = isFlat();
     this.native = settings.liquidGlass && !this.isFlat ? LiquidGlass.create(this.window) : null;
-    // The page behind the bar, moved by macOS together with the page itself.
-    this.mirror = this.native?.mirrorPage(settings);
+    // The page behind the bar, moved by macOS or Firefox together with the page itself.
+    const pageBounds = () => this.window.windowUtils.getBoundsWithoutFlushing(this.gBrowser.selectedBrowser);
+    this.mirror = this.native ? this.native.mirrorPage(settings) : new PageStrip(bar, box, pageBounds);
     this.moved = 0; // time of the last movement of the page
     this.pace = 0; // its last speed in px per ms
-    this.start = this.native ? new StartPage(this, () => this.drawTogether()) : null;
+    // On Linux, the window itself is transparent, and the stylesheet provides the material.
+    this.isClear = !this.native && !this.isFlat && this.window.matchMedia("(-moz-gtk-csd-transparency-available)").matches;
+    this.start = this.native || this.isClear ? new StartPage(this, () => this.drawTogether()) : null;
     this.watch();
     this.draw();
   }
@@ -449,7 +453,7 @@ export class PageGlass {
     const { root } = this;
     const always = Services.prefs.getBoolPref(ALWAYS, false);
     const share = this.isFlat ? 1 : settings.tint;
-    if (this.start?.isSelected && this.isNative() && !view?.wallpaper) {
+    if (this.start?.isSelected && this.hasMaterial() && !view?.wallpaper) {
       const dark = view?.isStyled ? view.isDark : this.window.matchMedia("(prefers-color-scheme: dark)").matches;
       const { alpha, color } = START[dark ? "dark" : "light"];
       const white = [255, 255, 255];
@@ -542,15 +546,32 @@ export class PageGlass {
   }
 
   /* A movement of the wheel or the fingers, which Firefox receives before the page does. */
-  follow({ target, deltaMode, deltaY, timeStamp, ctrlKey }) {
+  follow({ target, deltaMode, deltaY, timeStamp, ctrlKey, shiftKey, altKey }) {
     const { window, wheel } = this;
-    if (target != this.gBrowser.selectedBrowser || deltaMode != 0 || !deltaY || ctrlKey) {
+    if (target != this.gBrowser.selectedBrowser || !deltaY || ctrlKey) {
+      return;
+    }
+    if (deltaMode == 1 && !shiftKey && !altKey && this.isMirrored && this.mirror.isOwn) {
+      this.glideBy(deltaY);
+    }
+    if (deltaMode != 0) {
       return;
     }
     wheel.moves.push({ time: window.performance.timeOrigin + timeStamp, by: deltaY });
     this.track();
     if (wheel.isTrusted && !this.isMirrored) {
       this.drawSoon();
+    }
+  }
+
+  /* A step of a mouse wheel, after which Firefox moves the page by a curve. */
+  glideBy(lines) {
+    const { gBrowser, mirror } = this;
+    const view = this.view(gBrowser.selectedBrowser);
+    if (view) {
+      const zoom = this.zoom(view, mirror.layers.page());
+      mirror.glideBy(lines, { zoom, end: view.end * zoom });
+      this.track();
     }
   }
 
@@ -621,7 +642,8 @@ export class PageGlass {
     if (!mirror) {
       return false;
     }
-    const isPossible = mirror.layers.enabled && this.isNative() && !!view && view.id != this.left && !colors.home && colors.alpha < 1;
+    const canMove = mirror.isOwn ? this.bar.enabled && !this.isFlat : this.isNative();
+    const isPossible = mirror.layers.enabled && canMove && !!view && view.id != this.left && !colors.home && colors.alpha < 1;
     const id = isPossible ? view.id : null;
     if (id != this.mirroredId || !isPossible) {
       this.mirroredId = id;
@@ -638,7 +660,7 @@ export class PageGlass {
     try {
       const view = this.view(gBrowser.selectedBrowser);
       const page = window.windowUtils.getBoundsWithoutFlushing(gBrowser.selectedBrowser);
-      const scroll = view.y * this.zoom(view, page) * mirror.layers.scale;
+      const scroll = (mirror.isOwn ? this.predicted(view) : view.y) * this.zoom(view, page) * mirror.layers.scale;
       return mirror.follow(scroll, { moved, reported: view.time, isClose: this.isClose(view) });
     } catch (error) {
       console.error("Kalahari: mirror", error);
@@ -681,6 +703,7 @@ export class PageGlass {
       y: first * size,
       width: layers.page().width,
       height: (last - first) * size,
+      sharp: { pixels, columns, rows: last - first },
       draw: () => draw(),
       drawLively: mask && !isLarge ? () => draw(mask) : null,
     };
@@ -749,12 +772,17 @@ export class PageGlass {
 
   /* Where the page is on the screen by now. */
   position(view) {
-    const { moves, factor, isTrusted } = this.wheel;
     if (this.isMirrored && this.mirroredId == view.id) {
       const { offset, layers } = this.mirror;
       const page = this.window.windowUtils.getBoundsWithoutFlushing(this.gBrowser.selectedBrowser);
       return offset / layers.scale / this.zoom(view, page);
     }
+    return this.predicted(view);
+  }
+
+  /* The last position in a report, and the movements since then. */
+  predicted(view) {
+    const { moves, factor, isTrusted } = this.wheel;
     if (!isTrusted || !moves.length) {
       return view.y;
     }
@@ -809,7 +837,7 @@ export class PageGlass {
     }
     this.isHome = !!colors.home;
     if (this.isHome || !this.start?.isLeaving) {
-      this.root.toggleAttribute("ct-start", this.isHome);
+      this.isHome ? this.root.setAttribute("ct-start", colors.dark ? "dark" : "light") : this.root.removeAttribute("ct-start");
       this.native?.showBackdrop(this.isHome, colors.dark);
     }
     const places = this.places(browser);
@@ -824,6 +852,7 @@ export class PageGlass {
     }
     const shown = this.faded(colors, view);
     this.isMirrored = this.mirrorPage(view, shown, pictures);
+    this.mirror?.show?.(this.isMirrored);
     if (this.isMirrored) {
       this.painted = null;
       this.adapt(this.average(shown, picture, area), shown);
@@ -906,7 +935,12 @@ export class PageGlass {
         canvas.width = columns;
         canvas.height = rows;
       }
-      context.putImageData(new this.window.ImageData(data, columns, rows), 0, 0);
+      const image = new this.window.ImageData(data.slice(), columns, rows);
+      if (home) {
+        // In contrast to macOS, a canvas expects the full colors.
+        data.forEach((value, i) => i % 4 < 3 && (image.data[i] = (value * 255) / Math.max(1, data[i - (i % 4) + 3])));
+      }
+      context.putImageData(image, 0, 0);
     }
     this.adapt(home || sum.map(value => value / columns / rows), this.shown);
   }
@@ -1025,6 +1059,13 @@ export class PageGlass {
   }
 
   /* ---- Buttons made of real Liquid Glass ------------------------------- */
+
+  /* Whether the desktop can shine through the home page. */
+  hasMaterial() {
+    const { root } = this;
+    const isClear = this.isClear && !this.isFlat && this.bar.enabled && root.hasAttribute("customtitlebar") && !root.hasAttribute("inDOMFullscreen");
+    return isClear || this.isNative();
+  }
 
   /* Whether macOS can draw the bar right now. */
   isNative() {

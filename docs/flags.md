@@ -25,7 +25,7 @@ State: **1.1**, **1.2**, **1.3**, **1.4**, **1.5**, **1.6**, **1.7**, **1.8**, *
 | `glass.live` | text | `auto` | Frequency of new pictures while something moves behind the bar: `auto` adapts to the processor time, `high` aims at every frame, `low` limits the rate to 10 per second and saves energy. | 2.0 |
 | `glass.follow` | yes/no | `true` | The bar follows the wheel and the fingers directly instead of waiting for the page. The behavior itself has been active since version 1.2. | 2.0 |
 | `colors.source` | text | `auto` | `page` takes the colors from the page, `theme` from the theme of Firefox. `auto` prefers a theme if one is active, for example Adaptive Tab Bar Colour. | 2.0 |
-| `home.glass` | yes/no | `true` | Home page and new tabs consist of the translucent material of macOS. | 2.0 |
+| `home.glass` | yes/no | `true` | Home page and new tabs consist of a translucent material, on macOS and on Linux. | 2.0 |
 
 ## Tabs
 

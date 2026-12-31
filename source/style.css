@@ -176,6 +176,14 @@
     var(--ct-hair) 0 light-dark(rgb(0 0 0 / 0.09), var(--ct-edge));
 }
 
+/* A line of a whole pixel is twice as wide as in Safari. It is lighter for this reason, and
+ * the same on all sides, because a second line next to it would show as steps. */
+@media (max-resolution: 1.99dppx) {
+  :is(#navigator-toolbox, #sidebar-container, .tabbrowser-tab[selected] > .tab-stack > .tab-background):-moz-window-inactive {
+    --ct-glass: 0 0 0 var(--ct-hair) light-dark(rgb(0 0 0 / 0.11), rgb(0 0 0 / 0.28));
+  }
+}
+
 /* Firefox's own theme has a gradient from purple to orange here. */
 :root:not([lwtheme]) {
   --toolbox-background-image: none !important;
@@ -269,6 +277,14 @@
   }
 
   @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+    /* The suggestions belong to the tab. The address in it makes room for the close button
+     * below the pointer, and they stay where they are. */
+    #urlbar > .urlbarView:popover-open {
+      --ct-panel-more: 0px;
+      --ct-panel-gap: 5px;
+      position-anchor: --ct-active !important;
+    }
+
     #navigator-toolbox {
       /* Space the address bar leaves free at each end of the active tab. */
       --ct-start: 46px; /* close button and favicon, which is the drag handle */
@@ -277,7 +293,7 @@
 
       /* As in Safari, the reload button only appears next to the pointer, even while a page loads. */
       &:where(:has(#nav-bar-customization-target > #stop-reload-button):not(:has(#urlbar[pageproxystate="invalid"]:not([persistsearchterms])))):where(
-        :has(#urlbar:hover, #stop-reload-button:is(:hover, :focus-within), .tabbrowser-tab[selected]:hover),
+        :has(#urlbar > .urlbar-input-container:hover, #stop-reload-button:is(:hover, :focus-within), .tabbrowser-tab[selected]:hover),
         :has(#urlbar:not([focused], [open]) :is(.urlbar-page-action:not([hidden], [disabled], #pageActionButton, #star-button-box), #userContext-icons:not([hidden]), #urlbar-zoom-button:not([hidden]), #star-button:is([starred], [open])))
       ) {
         --ct-reload-opacity: 1;
@@ -344,7 +360,7 @@
       /* The icon of the page comes first until then, and otherwise the magnifier. Below the
        * pointer, the close button takes this place. */
       &:where(:has(#urlbar[focused][pageproxystate="valid"])),
-      &:where(:has(#urlbar[focused]:not([searchmode]))):where(:has(#urlbar:hover, .tabbrowser-tab[selected]:hover)) {
+      &:where(:has(#urlbar[focused]:not([searchmode]))):where(:has(#urlbar > .urlbar-input-container:hover, .tabbrowser-tab[selected]:hover)) {
         --ct-start: var(--ct-lead);
 
         #urlbar :is(#trust-icon-container, .trust-icon-container, #identity-box, #searchmode-switcher, .searchmode-switcher) {
@@ -360,7 +376,12 @@
         }
       }
 
-      &:where(:has(#urlbar[focused][pageproxystate="valid"])):where(:not(:has(#urlbar:hover, .tabbrowser-tab[selected]:hover))) .tabbrowser-tab[selected] .tab-icon-stack {
+      /* The magnifier is a little wider than the close button, and the words stay in place. */
+      &:where(:has(#urlbar[focused]:not([searchmode], [pageproxystate="valid"]))):where(:has(#urlbar > .urlbar-input-container:hover, .tabbrowser-tab[selected]:hover)) {
+        --ct-start: calc(var(--ct-lead) + var(--ct-lead-more, 0.5px));
+      }
+
+      &:where(:has(#urlbar[focused][pageproxystate="valid"])):where(:not(:has(#urlbar > .urlbar-input-container:hover, .tabbrowser-tab[selected]:hover))) .tabbrowser-tab[selected] .tab-icon-stack {
         visibility: visible;
       }
     }
@@ -1476,7 +1497,7 @@
       }
 
       @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
-        #navigator-toolbox:is(:has(#urlbar:hover), :has(#stop-reload-button:hover)) .tabbrowser-tab[selected] & {
+        #navigator-toolbox:is(:has(#urlbar > .urlbar-input-container:hover), :has(#stop-reload-button:hover)) .tabbrowser-tab[selected] & {
           opacity: 1;
         }
       }
