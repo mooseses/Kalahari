@@ -3,7 +3,7 @@
  * versions of Firefox in which nobody has checked these parts yet.
  */
 
-import { ctypes } from "resource://gre/modules/ctypes.sys.mjs";
+import { ctypes } from "chrome://kalahari/content/firefox.sys.mjs";
 import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 
 // The version of Firefox whose windows and layers these parts know.

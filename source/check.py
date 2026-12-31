@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Checks the add-on in a running Firefox and takes a picture of every layout.
 
+    export MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1
     firefox --no-remote --profile <test profile> --marionette -remote-allow-system-access
     python3 check.py <folder for the pictures>
 
+Since version 163, Firefox expects the variable instead of the last option.
 The check opens and closes tabs and changes the layout. It is intended for a profile that is
 used for tests only. Firefox stays open afterwards.
 """

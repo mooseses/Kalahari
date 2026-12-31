@@ -7,7 +7,7 @@
  * user swipes to another one.
  */
 
-import { ctypes } from "resource://gre/modules/ctypes.sys.mjs";
+import { ctypes } from "chrome://kalahari/content/firefox.sys.mjs";
 import { connect, nativeWindow, tryFirst, tryLayers, Id, Matrix, Point, Rect } from "chrome://kalahari/content/macos.sys.mjs";
 
 const { bool, double, float, int, long, size_t, uint8_t, uint32_t, unsigned_long } = ctypes;

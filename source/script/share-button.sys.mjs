@@ -3,9 +3,9 @@
  * It opens the panel of macOS, as in Safari. Where this is not possible, the menu of Firefox
  * appears instead, which contains the same services. */
 
-import { ctypes } from "resource://gre/modules/ctypes.sys.mjs";
 import { BrowserUtils } from "resource://gre/modules/BrowserUtils.sys.mjs";
 import { CustomizableUI } from "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs";
+import { ctypes, sharingUtils } from "chrome://kalahari/content/firefox.sys.mjs";
 import { connect, nativeWindow, tryFirst, Id, Rect, Size } from "chrome://kalahari/content/macos.sys.mjs";
 
 const ID = "ct-share-button";
@@ -85,15 +85,6 @@ function showPanel(window, button, { url, title, icon }) {
     owned.forEach(object => mac.send(object, "release"));
     return true;
   });
-}
-
-/* This module of Firefox has another place since ESR 153. */
-function sharingUtils() {
-  try {
-    return ChromeUtils.importESModule("moz-src:///browser/components/sharing/SharingUtils.sys.mjs").SharingUtils;
-  } catch {
-    return ChromeUtils.importESModule("resource:///modules/SharingUtils.sys.mjs").SharingUtils;
-  }
 }
 
 /* The menu of Firefox with the same services. */

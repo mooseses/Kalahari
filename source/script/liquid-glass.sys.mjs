@@ -12,7 +12,7 @@
  * keep the look of the stylesheet.
  */
 
-import { ctypes } from "resource://gre/modules/ctypes.sys.mjs";
+import { ctypes } from "chrome://kalahari/content/firefox.sys.mjs";
 import { connect, nativeWindow, Id, Rect } from "chrome://kalahari/content/macos.sys.mjs";
 import { PageLayers, PageMirror } from "chrome://kalahari/content/page-layers.sys.mjs";
 
