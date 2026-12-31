@@ -33,7 +33,7 @@ Neither version modifies the application itself. The signature of Firefox theref
 
 1. Open `about:support` in Firefox and select "Show in Finder" next to "Profile Folder".
 2. Quit Firefox.
-3. Create a folder named `chrome` inside the profile folder, unless such a folder already exists, and copy `stylesheet/userChrome.css` into this folder.
+3. Create a folder named `chrome` inside the profile folder, unless such a folder already exists, and copy `stylesheet/userChrome.css` together with the folder `stylesheet/icons` into this folder.
 4. Copy `stylesheet/user.js` into the profile folder. If the profile already contains a file with this name, the lines are appended to the existing file instead.
 5. Start Firefox.
 

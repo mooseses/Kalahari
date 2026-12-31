@@ -18,7 +18,6 @@ import { STYLE, isFlat } from "chrome://kalahari/content/style.sys.mjs";
 import { MESSAGE, settings as shots, source } from "chrome://kalahari/content/page.sys.mjs";
 
 // Everything in front of the strip, where each button has its own capsule.
-const EXTENSION = ".unified-extensions-item";
 const SINGLE = "#nav-bar-customization-target > :has(~ #urlbar-container), #TabsToolbar-customization-target > :has(~ #tabbrowser-tabs)";
 
 // Safari's bar takes the color of a header that a website keeps at the top, and is opaque
@@ -1057,11 +1056,8 @@ export class PageGlass {
       const { x, right, width } = boundsOf(button);
       if (width && button.matches("toolbarbutton, toolbaritem") && button.id != "stop-reload-button") {
         const last = capsules.at(-1);
-        const { previousElementSibling: neighbor } = button;
-        const isPair = button.id == "forward-button" && last?.buttons[0] == "back-button";
-        const areExtensions = button.matches(EXTENSION) && neighbor?.matches(EXTENSION) && last?.buttons.includes(neighbor.id);
-        if (isPair || areExtensions) {
-          // Both directions share one capsule, as well as extensions next to each other.
+        // The stylesheet leaves no gap between buttons that belong together.
+        if (last && Math.abs(x - last.x - last.width) < 1) {
           last.width = right - last.x;
           last.buttons.push(button.id);
           last.growth = settings.growth.group;

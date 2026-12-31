@@ -6,6 +6,7 @@ const FLAGS = {
   "kalahari.drag.safari": true,
   "kalahari.glass.always": false,
   "kalahari.groups.safari": true,
+  "kalahari.icons": true,
   "kalahari.menu.safari": true,
   "kalahari.native.layers": true,
   "kalahari.private.safari": true,

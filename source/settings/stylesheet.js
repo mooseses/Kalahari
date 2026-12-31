@@ -4,6 +4,11 @@
 // Allows userChrome.css.
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 
+// Safari's icons for the sidebar, back, forward, new tab and all tabs, from the folder "icons" next
+// to userChrome.css. The second line allows icons from files to take the color of the bar.
+user_pref("kalahari.icons", true);
+user_pref("svg.context-properties.content.enabled", true);
+
 // Tab layout: Compact is the default. For Separate, remove the slashes in front of the first
 // line below. For Vertical, remove the slashes in front of the second and the third line.
 // user_pref("kalahari.layout", "separate");

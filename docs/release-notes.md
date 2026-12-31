@@ -19,6 +19,9 @@ Version 1.10.0 is the first version of this project that is intended for a wider
 - **Tab groups.** If all tabs of the displayed group are closed at the same time, or if the group is deleted in the panel of Firefox, the window changes to the tabs without a group. In earlier versions, the window was closed in this situation.
 - **Flat style.** The flag `kalahari.style` selects between glass and flat. The flat style assumes exactly the color of the page and does not require any additional extension for this purpose.
 - **Firefox 163.** The add-on considers the modules that Mozilla has moved in this version. If a module of the operating system cannot be loaded, only the native effects are omitted, while all other functions remain available.
+- **Buttons in front of the tabs.** All buttons that are placed next to each other share one capsule, in the same manner as the buttons behind the tabs. The sidebar button, the button for the tab groups, and the pair of back and forward retain capsules of their own.
+- **Outlines.** The fine line around each button is visible on both sides at every display scale. Below a scale of 200 %, individual sides were omitted previously, depending on the position of the button.
+- **Equal appearance in all versions.** Firefox ESR 153, Firefox 162 and Firefox 163 present the same sizes, distances and icons. The stylesheet contains the icons of Safari as well, which were reserved for the add-on in earlier versions.
 - **Separate and Vertical.** The label "Not Secure" is located in front of the address and no longer covers its beginning, and the VPN button of Firefox receives the width that its symbol requires. After a change from Vertical to another layout, the sidebar returns to its previous state.
 
 ## Improvements since version 1.9.1

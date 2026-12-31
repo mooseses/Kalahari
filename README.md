@@ -33,7 +33,7 @@ The file `user.js` permits add-ons without a signature by Mozilla in this profil
 ## Installation of the stylesheet
 
 1. Open the profile folder through `about:support` and quit Firefox.
-2. Copy `stylesheet/userChrome.css` into a folder named `chrome` inside the profile folder.
+2. Copy `stylesheet/userChrome.css` and the folder `stylesheet/icons` into a folder named `chrome` inside the profile folder.
 3. Copy `stylesheet/user.js` into the profile folder, or append its lines to an existing file with this name.
 4. Start Firefox.
 

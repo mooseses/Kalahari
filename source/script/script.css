@@ -108,15 +108,9 @@
     }
 
     &:hover:active :is(.toolbarbutton-badge-stack, :not(.toolbarbutton-badge-stack) > .toolbarbutton-icon) {
-      transform: scale(1.06);
+      /* In a group, nothing grows. */
+      transform: scale(calc(1 + 0.06 * var(--ct-alone)));
       transition: none;
-    }
-  }
-
-  /* In a group, nothing grows. */
-  #nav-bar-customization-target:has(> #back-button:not([disabled]) + #forward-button:not([disabled])) > :is(#back-button, #forward-button) {
-    :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
-      transform: none !important;
     }
   }
 }
@@ -136,19 +130,9 @@
   }
 }
 
-/* ---- Icons -------------------------------------------------------------- */
+/* ---- Share button ------------------------------------------------------- */
 
-/* In the shapes and sizes that Safari uses. */
 :root:not([customizing]) :is(#nav-bar, #TabsToolbar) {
-  #sidebar-button,
-  #back-button,
-  #forward-button,
-  #new-tab-button,
-  #tabs-newtab-button,
-  #alltabs-button {
-    --ct-icon-size: 19px !important;
-  }
-
   /* Higher than the others, and lighter while there is nothing to share. */
   #ct-share-button {
     --ct-icon-size: 21px !important;
@@ -156,34 +140,6 @@
     &[disabled] > .toolbarbutton-icon {
       opacity: 0.35 !important;
     }
-  }
-
-  #sidebar-button {
-    list-style-image: url("chrome://kalahari/content/icons/sidebar.svg") !important;
-
-    &:-moz-locale-dir(ltr)[sidebar-positionend],
-    &:-moz-locale-dir(rtl):not([sidebar-positionend]) {
-      > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
-        scale: -1 1;
-      }
-    }
-  }
-
-  #back-button {
-    list-style-image: url("chrome://kalahari/content/icons/back.svg") !important;
-  }
-
-  #forward-button {
-    list-style-image: url("chrome://kalahari/content/icons/forward.svg") !important;
-  }
-
-  #new-tab-button,
-  #tabs-newtab-button {
-    list-style-image: url("chrome://kalahari/content/icons/new-tab.svg") !important;
-  }
-
-  #alltabs-button {
-    list-style-image: url("chrome://kalahari/content/icons/tabs.svg") !important;
   }
 }
 

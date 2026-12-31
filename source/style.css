@@ -96,6 +96,7 @@
 
   /* The dark lines at the sides of the glass, see below. */
   --ct-edge: light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.5));
+  --ct-hair: 0.5px;
 
   /* Menus and panels. On macOS, the system itself provides the material of the native ones. */
   --ct-menu: light-dark(rgb(246 246 246 / 0.72), rgb(42 42 42 / 0.68));
@@ -129,24 +130,50 @@
 #sidebar-container,
 .tabbrowser-tab[selected] > .tab-stack > .tab-background {
   --ct-glass:
-    inset 0 0.5px light-dark(#fff, rgb(255 255 255 / 0.14)),
-    inset 0 -0.5px light-dark(#fff, rgb(255 255 255 / 0.14)),
+    inset 0 var(--ct-hair) light-dark(#fff, rgb(255 255 255 / 0.14)),
+    inset 0 calc(-1 * var(--ct-hair)) light-dark(#fff, rgb(255 255 255 / 0.14)),
     inset 0 1px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.13)),
     inset 0 -1px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.13)),
     inset 0 3px 4px -2px light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.08)),
     inset 0 -3px 4px -2px light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.08)),
-    -0.5px 0 var(--ct-edge),
-    0.5px 0 var(--ct-edge),
-    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.04), transparent),
+    calc(-1 * var(--ct-hair)) 0 var(--ct-edge),
+    var(--ct-hair) 0 var(--ct-edge),
+    0 0 0 var(--ct-hair) light-dark(rgb(0 0 0 / 0.04), transparent),
     0 1px 4px light-dark(rgb(0 0 0 / 0.05), transparent);
+}
+
+/* The finest line that every display shows. Below a scale of 2, half a pixel would appear or
+ * disappear on each side, depending on the position of the button. */
+@media (max-resolution: 1.99dppx) {
+  :root {
+    --ct-hair: 0.58px;
+  }
+}
+
+@media (max-resolution: 1.74dppx) {
+  :root {
+    --ct-hair: 0.67px;
+  }
+}
+
+@media (max-resolution: 1.49dppx) {
+  :root {
+    --ct-hair: 0.81px;
+  }
+}
+
+@media (max-resolution: 1.24dppx) {
+  :root {
+    --ct-hair: 1px;
+  }
 }
 
 /* In an inactive window, the glass is flat: one dark line around it, without any light. */
 :is(#navigator-toolbox, #sidebar-container, .tabbrowser-tab[selected] > .tab-stack > .tab-background):-moz-window-inactive {
   --ct-glass:
-    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.13), var(--ct-edge)),
-    -0.5px 0 light-dark(rgb(0 0 0 / 0.09), var(--ct-edge)),
-    0.5px 0 light-dark(rgb(0 0 0 / 0.09), var(--ct-edge));
+    0 0 0 var(--ct-hair) light-dark(rgb(0 0 0 / 0.13), var(--ct-edge)),
+    calc(-1 * var(--ct-hair)) 0 light-dark(rgb(0 0 0 / 0.09), var(--ct-edge)),
+    var(--ct-hair) 0 light-dark(rgb(0 0 0 / 0.09), var(--ct-edge));
 }
 
 /* Firefox's own theme has a gradient from purple to orange here. */
@@ -353,7 +380,7 @@
       pointer-events: none;
 
       @media (min-resolution: 1.5dppx) {
-        height: 0.5px;
+        height: var(--ct-hair);
       }
     }
   }
@@ -479,7 +506,7 @@
         pointer-events: none;
 
         @media (min-resolution: 1.5dppx) {
-          height: 0.5px;
+          height: var(--ct-hair);
         }
       }
 
@@ -1555,6 +1582,12 @@
       height: var(--ct-icon-size) !important;
     }
 
+    /* From Firefox 163 on, the picture is an element of its own inside the icon. */
+    .toolbarbutton-icon-image {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
     /* The picture of Firefox's VPN contains these letters and is three times as wide. */
     &#ipprotection-button {
       width: 60px;
@@ -1578,72 +1611,114 @@
     }
   }
 
+  /* Newer versions of Firefox give extensions a little less space. */
+  #nav-bar-customization-target > .unified-extensions-item {
+    margin-inline: 2px !important;
+  }
+
+  /* The shield in the address field has the same size and strength in all versions of Firefox,
+   * and a background only below the pointer. */
+  :is(#trust-icon-container, .trust-icon-container) {
+    box-sizing: border-box !important;
+    height: 26px !important;
+    padding-inline: 5px !important;
+    fill-opacity: 0.72 !important;
+
+    &:not(:hover, [open]) {
+      background: none !important;
+    }
+  }
+
   /* Before the strip: one round glass button each. It reacts as a whole: darker below
-   * the pointer, and a little larger as long as it is pressed. */
+   * the pointer, and a little larger as long as it is pressed. Neighbors share one capsule,
+   * as after the strip, and only the icon below the pointer reacts there. */
   #nav-bar-customization-target > :is(toolbarbutton, toolbaritem):has(~ #urlbar-container):not(#stop-reload-button, #vertical-spacer),
   #TabsToolbar-customization-target > :is(toolbarbutton, toolbaritem):has(~ #tabbrowser-tabs) {
-    --toolbarbutton-background-color-hover: transparent !important;
-    --toolbarbutton-background-color-active: transparent !important;
+    /* Each side is free (1) or continues in the neighbor (0). */
+    --ct-free-start: 1;
+    --ct-free-end: 1;
+    --ct-alone: calc(var(--ct-free-start) * var(--ct-free-end));
+    --ct-more-start: calc(24px * (1 - var(--ct-free-start)));
+    --ct-more-end: calc(24px * (1 - var(--ct-free-end)));
+    --toolbarbutton-background-color-hover: color-mix(in srgb, transparent calc(100% * var(--ct-alone)), var(--ct-button-hover)) !important;
+    --toolbarbutton-background-color-active: color-mix(in srgb, transparent calc(100% * var(--ct-alone)), var(--ct-button-press)) !important;
+    position: relative;
+    isolation: isolate;
+    clip-path: inset(-5px calc(-5px * var(--ct-free-end)) -5px calc(-5px * var(--ct-free-start)));
     align-self: center;
     height: var(--ct-strip-height);
-    margin-inline: var(--ct-first, 4px) 4px !important; /* the script knows a wide column */
-    background: var(--ct-button) !important;
-    border-radius: 99px !important;
-    box-shadow: var(--ct-glass) !important;
+    /* The script knows a wide column. */
+    margin-inline: calc(var(--ct-first, 4px) * var(--ct-free-start)) calc(4px * var(--ct-free-end)) !important;
     transition: scale 100ms;
 
-    &:is(:hover:not(:active), [open], :has([open])) {
-      background: linear-gradient(var(--ct-button-hover), var(--ct-button-hover)), var(--ct-button) !important;
+    /* The glass runs on below the neighbor, and each button shows its own part. */
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--ct-more-start)) calc(-1 * var(--ct-more-end));
+      background: var(--ct-button);
+      border-radius: 99px;
+      box-shadow: var(--ct-glass);
+    }
+
+    &:-moz-locale-dir(rtl) {
+      clip-path: inset(-5px calc(-5px * var(--ct-free-start)) -5px calc(-5px * var(--ct-free-end)));
+    }
+
+    &:is(:hover:not(:active), [open], :has([open]))::before {
+      background: linear-gradient(var(--ct-button-hover), var(--ct-button-hover)) 0 0 / calc(100% * var(--ct-alone)), var(--ct-button);
     }
 
     &:hover:active {
-      scale: 1.08;
+      scale: calc(1 + 0.08 * var(--ct-alone));
       transition: none;
     }
   }
 
-  /* Back and forward exist only when there is somewhere to go. */
+  /* Everything that was added belongs together, unless one of these buttons is in between. */
+  :is(#nav-bar-customization-target, #TabsToolbar-customization-target) > :is(toolbarbutton, toolbaritem):not(#sidebar-button, #ct-groups-button, #back-button, #forward-button, #stop-reload-button, #vertical-spacer, [hidden]) {
+    &:has(~ & ~ :is(#urlbar-container, #tabbrowser-tabs)):not(
+      :has(~ #sidebar-button):not(:has(~ & ~ #sidebar-button)),
+      :has(~ #ct-groups-button):not(:has(~ & ~ #ct-groups-button)),
+      :has(~ #back-button:not([disabled])):not(:has(~ & ~ #back-button:not([disabled]))),
+      :has(~ #forward-button:not([disabled])):not(:has(~ & ~ #forward-button:not([disabled])))
+    ) {
+      --ct-free-end: 0;
+    }
+
+    & ~ &:has(~ :is(#urlbar-container, #tabbrowser-tabs)):not(
+      #sidebar-button ~ :not(#sidebar-button ~ & ~ *),
+      #ct-groups-button ~ :not(#ct-groups-button ~ & ~ *),
+      #back-button:not([disabled]) ~ :not(#back-button:not([disabled]) ~ & ~ *),
+      #forward-button:not([disabled]) ~ :not(#forward-button:not([disabled]) ~ & ~ *)
+    ) {
+      --ct-free-start: 0;
+    }
+  }
+
+  /* Back and forward exist only when there is somewhere to go, and belong together. */
   #back-button[disabled],
   #forward-button[disabled] {
     display: none !important;
   }
 
-  /* Together, they share one capsule, and only the icon below the pointer reacts. The same
-   * applies to extensions next to each other. */
-  #nav-bar-customization-target:has(> #back-button:not([disabled]) + #forward-button:not([disabled])) > :is(#back-button, #forward-button),
-  #nav-bar-customization-target > .unified-extensions-item:has(~ #urlbar-container):is(:has(+ .unified-extensions-item), .unified-extensions-item + *) {
-    --toolbarbutton-background-color-hover: var(--ct-button-hover) !important;
-    --toolbarbutton-background-color-active: var(--ct-button-press) !important;
-    --ct-cut-start: -4px;
-    --ct-cut-end: -4px;
-    background: var(--ct-button) !important;
-    scale: none !important;
-    clip-path: inset(-4px var(--ct-cut-end) -4px var(--ct-cut-start));
+  #back-button:not([disabled]):has(+ #forward-button:not([disabled]) ~ #urlbar-container) {
+    --ct-free-end: 0;
+  }
 
-    &:-moz-locale-dir(rtl) {
-      clip-path: inset(-4px var(--ct-cut-start) -4px var(--ct-cut-end));
-    }
+  #back-button:not([disabled]) + #forward-button:not([disabled]):has(~ #urlbar-container) {
+    --ct-free-start: 0;
 
-    &:is(#back-button, :has(+ .unified-extensions-item)) {
-      --ct-cut-end: 0;
-      margin-inline-end: 0 !important;
-      border-start-end-radius: 0 !important;
-      border-end-end-radius: 0 !important;
-    }
-
-    &:is(#forward-button, .unified-extensions-item + *) {
-      --ct-cut-start: 0;
-      margin-inline-start: 0 !important;
-      border-start-start-radius: 0 !important;
-      border-end-start-radius: 0 !important;
-    }
-
-    &#forward-button {
-      background: linear-gradient(var(--ct-separator), var(--ct-separator)) left / 1px 20px no-repeat, var(--ct-button) !important;
-
-      &:-moz-locale-dir(rtl) {
-        background-position: right, 0 0 !important;
-      }
+    /* The line between the two. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block: calc(50% - 10px);
+      inset-inline-start: 0;
+      width: 1px;
+      background: var(--ct-separator);
     }
   }
 
@@ -1666,16 +1741,61 @@
     box-shadow: var(--ct-glass);
   }
 
-  #back-button {
-    list-style-image: url("chrome://global/skin/icons/arrow-left.svg") !important;
+  /* The icons in the shapes and sizes that Safari uses. A stylesheet in the profile folder can
+   * color them only with the second setting of user.js, and without it, Firefox's icons remain. */
+  @media -moz-pref("kalahari.icons") {
+    :is(#nav-bar, #TabsToolbar) {
+      #sidebar-button,
+      #back-button,
+      #forward-button,
+      #new-tab-button,
+      #tabs-newtab-button,
+      #alltabs-button {
+        --ct-icon-size: 19px !important;
+      }
+
+      #sidebar-button {
+        list-style-image: url("icons/sidebar.svg") !important;
+
+        &:-moz-locale-dir(ltr)[sidebar-positionend],
+        &:-moz-locale-dir(rtl):not([sidebar-positionend]) {
+          > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+            scale: -1 1;
+          }
+        }
+      }
+
+      #back-button {
+        list-style-image: url("icons/back.svg") !important;
+      }
+
+      #forward-button {
+        list-style-image: url("icons/forward.svg") !important;
+      }
+
+      #new-tab-button,
+      #tabs-newtab-button {
+        list-style-image: url("icons/new-tab.svg") !important;
+      }
+
+      #alltabs-button {
+        list-style-image: url("icons/tabs.svg") !important;
+      }
+    }
   }
 
-  #forward-button {
-    list-style-image: url("chrome://global/skin/icons/arrow-right.svg") !important;
-  }
+  @media not -moz-pref("kalahari.icons") {
+    #back-button {
+      list-style-image: url("chrome://global/skin/icons/arrow-left.svg") !important;
+    }
 
-  #alltabs-button {
-    list-style-image: url("chrome://global/skin/icons/edit-copy.svg") !important;
+    #forward-button {
+      list-style-image: url("chrome://global/skin/icons/arrow-right.svg") !important;
+    }
+
+    #alltabs-button {
+      list-style-image: url("chrome://global/skin/icons/edit-copy.svg") !important;
+    }
   }
 
   /* ---- Separate layout -------------------------------------------------- */
@@ -1864,7 +1984,7 @@
             position: relative;
             order: -1;
             inset-inline-start: calc(2px - var(--ct-start));
-            margin-inline-end: calc(14px - var(--ct-start)) !important;
+            margin-inline-end: calc(10px - var(--ct-start)) !important;
           }
         }
       }
