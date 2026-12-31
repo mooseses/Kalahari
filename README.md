@@ -48,7 +48,7 @@ Neither package establishes a connection to the internet or collects data. The a
 
 ## Building from source
 
-The folder `source` contains the stylesheets, the script and the icons. Both packages are created together by `sh source/build.sh`, and `sh source/release.sh` additionally packs the archives of a release.
+The folder `source` contains the stylesheets, the script and the icons. Both packages are created together by `sh source/build.sh`, and `sh source/release.sh` additionally packs the archives of a release. The script `source/check.py` examines the add-on in a running Firefox with a test profile.
 
 ## Contributions and reports
 
