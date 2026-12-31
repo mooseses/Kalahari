@@ -1,4 +1,4 @@
-/* Up to version 1.9.4, the add-on was called Compact Tabs and had another ID. This part moves its
+/* Before version 0.1.10, the add-on was called Compact Tabs and had another ID. This part moves its
  * settings to the new name. */
 
 import { AddonManager } from "resource://gre/modules/AddonManager.sys.mjs";

@@ -181,7 +181,7 @@ At several points, the ESR version deliberately replaces a behavior of Firefox w
 
 In the normal version, only `kalahari.style`, `kalahari.layout` and `kalahari.star.always` are available. The latter has to be created as a boolean value or activated in `user.js`. The behavior during a drag is determined by the settings in `user.js`.
 
-Up to version 1.6.5, the file `user.js` of the ESR version contained three lines that begin with `browser.tabs.dragDrop.`. After an update from one of these versions, the three lines should be deleted, since Firefox would otherwise restore their values at every start.
+Before version 0.1.7, the file `user.js` of the ESR version contained three lines that begin with `browser.tabs.dragDrop.`. After an update from one of these versions, the three lines should be deleted, since Firefox would otherwise restore their values at every start.
 
 ## Adjustments
 

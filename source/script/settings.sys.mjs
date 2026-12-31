@@ -57,7 +57,7 @@ const GROUPS = [
   /* The add-on drags tabs by itself. With tab groups, split views, several selected tabs or
    * vertical tabs, Firefox does it. Here as well, a neighbor moves when the dragged tab has
    * almost reached its far end, one tab on top of another does not start a group, and a tab that
-   * is pulled beyond the start of the strip is pinned at once. Up to version 1.6.5, user.js
+   * is pulled beyond the start of the strip is pinned at once. Before version 0.1.7, user.js
    * contained the same values, which therefore do not count as a choice of the user. */
   {
     flag: "kalahari.drag.safari",
