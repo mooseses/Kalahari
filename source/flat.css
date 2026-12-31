@@ -1,0 +1,52 @@
+/* ==== Flat style =========================================================== */
+
+/* Everything else describes the three layouts and the glass. This part replaces the glass by flat,
+ * rounded fills, which are lighter or darker shades of the bar. The color of the bar comes from the
+ * page, or from a theme such as the ones of Adaptive Tab Bar Colour.
+ *
+ * "kalahari.style" can be "glass" or "flat". Without a choice, macOS has glass and every other
+ * system the flat style. */
+
+@media -moz-pref("kalahari.style", "flat") or ((not (-moz-platform: macos)) and (not -moz-pref("kalahari.style", "glass"))) {
+  :root {
+    /* The strip behind the tabs and the toolbar buttons share one shade, the active tab is lighter. */
+    --ct-well: light-dark(rgb(0 0 0 / 0.075), rgb(255 255 255 / 0.08));
+    --ct-button: var(--ct-well);
+    --ct-active: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.15));
+    --ct-hover: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+    --ct-button-hover: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.09));
+    --ct-button-press: light-dark(rgb(0 0 0 / 0.11), rgb(255 255 255 / 0.16));
+    --ct-edge: transparent;
+    --ct-idle-shade: transparent;
+
+    /* The suggestions panel is opaque. */
+    --ct-panel-fill: light-dark(
+      color-mix(in srgb, var(--ct-frame), #fff 65%),
+      color-mix(in srgb, var(--ct-frame), #fff 9%)
+    );
+
+    /* Icons in an inactive window. */
+    --ct-idle-icon: 0.55 !important;
+  }
+
+  :root,
+  :root[lwtheme],
+  :root[lwtheme-brighttext] {
+    --ct-active-lift: none !important;
+    --ct-panel-tone: brightness(1) !important;
+  }
+
+  /* No light, no edges, no shadows, in active and inactive windows. */
+  #navigator-toolbox,
+  #sidebar-container,
+  .tabbrowser-tab[selected] > .tab-stack > .tab-background {
+    --ct-glass: none !important;
+    --ct-active-shade: transparent !important;
+  }
+
+  .urlbarView > .urlbarView-background {
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid var(--ct-line) !important;
+  }
+}

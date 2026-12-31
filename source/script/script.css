@@ -1,0 +1,1139 @@
+/* Styles for kalahari.sys.mjs, on top of style.css. Each block needs the
+ * attribute that the script sets once the matching part is running. */
+
+#ct-glass,
+#ct-pill,
+#ct-address {
+  display: none;
+}
+
+
+/* ---- Glass -------------------------------------------------------------- */
+
+:root[ct-glass]:not([customizing]) {
+  /* The line below the bar and the panels follow the system, not the page. */
+  --ct-line: rgb(0 0 0 / 0.1);
+  --ct-scheme: light;
+  --ct-panel-tone: saturate(1.5) brightness(1.05);
+
+  @media (prefers-color-scheme: dark) {
+    --ct-line: rgb(255 255 255 / 0.075);
+    --ct-scheme: dark;
+    --ct-panel-tone: brightness(0.633) saturate(2.5);
+  }
+
+  /* The script sets the colors of the bar, the strip, the active tab and the
+   * buttons here. They depend on the color of the page. */
+  #navigator-toolbox {
+    --ct-frame: var(--ct-bar);
+    --ct-active-lift: none;
+
+    &:-moz-window-inactive {
+      --ct-active-shade: var(--ct-idle-shade) !important;
+    }
+
+    &[ct-look="light"] {
+      --ct-idle-icon: 0.4;
+    }
+
+    &[ct-look="dark"] {
+      --ct-idle-icon: 0.24;
+    }
+
+    &[ct-look="light"],
+    &[ct-look="light"] toolbar {
+      color-scheme: light !important;
+    }
+
+    &[ct-look="dark"],
+    &[ct-look="dark"] toolbar {
+      color-scheme: dark !important;
+    }
+
+    :is(.urlbarView, panel, menupopup) {
+      color-scheme: var(--ct-scheme) !important;
+    }
+  }
+
+  #ct-glass {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: clip;
+    pointer-events: none;
+  }
+
+  #ct-page {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Where the active tab has to be opaque, it consists of all layers. */
+  .tab-background {
+    --ct-below: var(--ct-well) !important;
+  }
+}
+
+/* macOS draws the bar and the glass of the buttons. Firefox leaves the bar
+ * transparent and only draws the strip, the tabs and the icons. */
+:root[ct-native]:not([customizing]) {
+  body {
+    background: none !important;
+  }
+
+  #browser {
+    background-color: var(--toolbox-background-color);
+  }
+
+  #ct-glass {
+    visibility: hidden;
+  }
+
+  #nav-bar::before,
+  #nav-bar-customization-target > *,
+  #TabsToolbar-customization-target > :has(~ #tabbrowser-tabs) {
+    --ct-button: transparent;
+    --ct-glass: none;
+  }
+
+  /* The script lets the glass of a pressed button grow, so only the icon is left. */
+  #nav-bar-customization-target > :is(toolbarbutton, toolbaritem):has(~ #urlbar-container),
+  #TabsToolbar-customization-target > :is(toolbarbutton, toolbaritem):has(~ #tabbrowser-tabs) {
+    scale: none !important;
+
+    :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+      transition: transform 100ms;
+    }
+
+    &:hover:active :is(.toolbarbutton-badge-stack, :not(.toolbarbutton-badge-stack) > .toolbarbutton-icon) {
+      transform: scale(1.06);
+      transition: none;
+    }
+  }
+
+  /* In a group, nothing grows. */
+  #nav-bar-customization-target:has(> #back-button:not([disabled]) + #forward-button:not([disabled])) > :is(#back-button, #forward-button) {
+    :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+      transform: none !important;
+    }
+  }
+}
+
+/* On the home page, a material of macOS fills the whole window. */
+:root[ct-start]:not([customizing]) {
+  #browser,
+  #tabbrowser-tabbox,
+  #tabbrowser-tabpanels,
+  #tabbrowser-tabpanels :is(.browserSidebarContainer, .browserContainer, .browserStack),
+  #tabbrowser-tabpanels browser[transparent] {
+    background: none !important;
+  }
+
+  #PersonalToolbar {
+    background: none !important;
+  }
+}
+
+/* ---- Icons -------------------------------------------------------------- */
+
+/* In the shapes and sizes that Safari uses. */
+:root:not([customizing]) :is(#nav-bar, #TabsToolbar) {
+  #sidebar-button,
+  #back-button,
+  #forward-button,
+  #new-tab-button,
+  #tabs-newtab-button,
+  #alltabs-button {
+    --ct-icon-size: 19px !important;
+  }
+
+  /* Higher than the others, and lighter while there is nothing to share. */
+  #ct-share-button {
+    --ct-icon-size: 21px !important;
+
+    &[disabled] > .toolbarbutton-icon {
+      opacity: 0.35 !important;
+    }
+  }
+
+  #sidebar-button {
+    list-style-image: url("chrome://kalahari/content/icons/sidebar.svg") !important;
+
+    &:-moz-locale-dir(ltr)[sidebar-positionend],
+    &:-moz-locale-dir(rtl):not([sidebar-positionend]) {
+      > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+        scale: -1 1;
+      }
+    }
+  }
+
+  #back-button {
+    list-style-image: url("chrome://kalahari/content/icons/back.svg") !important;
+  }
+
+  #forward-button {
+    list-style-image: url("chrome://kalahari/content/icons/forward.svg") !important;
+  }
+
+  #new-tab-button,
+  #tabs-newtab-button {
+    list-style-image: url("chrome://kalahari/content/icons/new-tab.svg") !important;
+  }
+
+  #alltabs-button {
+    list-style-image: url("chrome://kalahari/content/icons/tabs.svg") !important;
+  }
+}
+
+/* This button does not exist in Firefox, and also needs an icon under "Customize Toolbar". */
+#ct-share-button {
+  list-style-image: url("chrome://kalahari/content/icons/share.svg");
+}
+
+/* ---- Domain ------------------------------------------------------------- */
+
+:root[ct-domain]:not([customizing]) #urlbar[ct-domain]:is([pageproxystate="valid"], [persistsearchterms]):not([focused], [open]) {
+  #ct-address {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    translate: var(--ct-text-shift, 0px);
+    pointer-events: none;
+  }
+
+  #ct-icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  /* When it is too long, the end of a domain stays visible, or the start of a name. */
+  #ct-domain {
+    direction: rtl;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    #urlbar:is([ct-domain="name"], [ct-search]) & {
+      direction: inherit;
+    }
+  }
+
+  /* The results of a search: a magnifier in front of the words. */
+  &[ct-search=""] #ct-icon {
+    width: 14.3px;
+    height: 14.3px;
+    margin-inline-end: 1px;
+    opacity: 0.53;
+  }
+
+  /* With the flag, the search engine is a button in front of the words. */
+  #ct-engine,
+  #ct-engine-close {
+    display: none;
+  }
+
+  &[ct-search="engine"] {
+    #ct-engine {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 0 9999 auto;
+      height: 22px;
+      padding-inline: 1px;
+      color: color-mix(in srgb, currentColor 60%, transparent);
+      pointer-events: auto;
+
+      &:hover {
+        color: inherit;
+      }
+    }
+
+    #ct-engine-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #ct-engine-glass,
+    #ct-engine-close {
+      width: 12px;
+      height: 12px;
+      flex: none;
+      -moz-context-properties: fill, fill-opacity;
+      fill: currentColor;
+    }
+
+    #ct-engine-close {
+      display: block;
+      box-sizing: border-box;
+      width: 16px;
+      height: 16px;
+      padding: 2px;
+      margin-inline-end: 4px;
+      border-radius: 4px;
+      opacity: 0.5;
+      pointer-events: auto;
+
+      &:hover {
+        opacity: 0.9;
+      }
+    }
+  }
+
+  #identity-box,
+  .searchmode-switcher {
+    display: none !important;
+  }
+
+  /* Firefox's own field stays below, invisible and with its usual size. */
+  .urlbar-input-box {
+    position: absolute !important;
+    inset-inline: 0 !important;
+    margin-inline: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+
+  --ct-shield: 22px;
+
+  /* There is no shield on Firefox's own pages. */
+  &[ct-domain="name"] {
+    --ct-shield: 0px;
+  }
+
+  /* The group is centered in the tab. */
+  > .urlbar-input-container {
+    column-gap: 0 !important;
+    padding-inline: 1px !important;
+    border-inline: 1px solid transparent !important;
+    mask-image: linear-gradient(to left, #000 24px, var(--ct-reload-gap, #000) 24px 45px, #000 49px);
+
+    &:-moz-locale-dir(rtl) {
+      mask-image: linear-gradient(to right, #000 24px, var(--ct-reload-gap, #000) 24px 45px, #000 49px);
+    }
+
+    /* Equal room on both sides. A long domain moves aside for the reload button. */
+    &::before {
+      flex: 1 99999999 10px !important;
+    }
+
+    &::after {
+      flex: 1 99999999 calc(30px - var(--ct-shield)) !important;
+      order: 0 !important;
+      min-width: calc(27px * var(--ct-reload-opacity, 0) + var(--ct-actions-room, var(--ct-actions))) !important;
+    }
+
+    /* In the other layouts, both sides have the same space already. */
+    @media -moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate") {
+      &::before,
+      &::after {
+        flex-basis: 0px !important;
+      }
+    }
+  }
+}
+
+@media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+  :root[ct-domain]:not([customizing]) #navigator-toolbox:where(:has(#urlbar[ct-domain]:is([pageproxystate="valid"], [persistsearchterms]):not([focused], [open]))) {
+    --ct-start: 28px;
+
+    &:where(:has(.tabbrowser-tab[selected]:is([soundplaying], [muted], [activemedia-blocked]))) {
+      --ct-start: 48px;
+    }
+
+    .tabbrowser-tab[selected] .tab-icon-stack {
+      display: none;
+    }
+  }
+}
+
+/* The picture of the bookmarks while they disappear, and their part in the row of the bar, which
+ * has to be in front of the glass. */
+#ct-side,
+#ct-side-top {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--ct-side-color);
+}
+
+#ct-side-top {
+  z-index: -1;
+  inset-block-end: auto;
+  width: var(--ct-side, 0);
+  height: 52px;
+  color-scheme: var(--ct-scheme, light dark);
+}
+
+#ct-side > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#navigator-toolbox:has(> #ct-side-top) {
+  &::before {
+    display: none !important;
+  }
+
+  /* The part of the wide column in this row and the line below it move together with the column. */
+  &::after,
+  & ~ #browser::before {
+    margin-inline-start: var(--ct-slide, 0) !important;
+  }
+}
+
+/* ---- Pill --------------------------------------------------------------- */
+
+@media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+  /* The measures of the field while you type, the same ones in all versions of Firefox. */
+  :root[ct-domain]:not([customizing]) {
+    #navigator-toolbox {
+      --ct-lead: 28px !important;
+    }
+
+    #urlbar:is([focused], [open]) {
+      > .urlbar-input-container {
+        padding-inline-start: 1px !important;
+        border-inline: 1px solid transparent !important;
+      }
+
+      .searchmode-switcher {
+        margin-inline: 4px 2px !important;
+      }
+
+      .urlbar-input-box {
+        margin-inline: 0 !important;
+      }
+    }
+  }
+
+  :root[ct-pill]:not([customizing]) #urlbar:not([focused], [open]) {
+    pointer-events: none;
+
+    #page-action-buttons > * {
+      pointer-events: auto;
+    }
+
+    #trust-icon-container {
+      pointer-events: auto;
+      clip-path: inset(0 0 0 4px); /* the rest of its box lies in front of the reload button */
+
+      &:-moz-locale-dir(rtl) {
+        clip-path: inset(0 4px 0 0);
+      }
+    }
+  }
+}
+
+/* ---- Tab groups ----------------------------------------------------------- */
+
+/* The strip shows the tabs of a single group, without the label and the color of Firefox. */
+tab-group[ct-flat] {
+  display: contents !important;
+
+  > .tab-group-label-container,
+  > .tab-group-overflow-count-container {
+    display: none !important;
+  }
+
+  .tab-group-line {
+    display: none !important;
+  }
+}
+
+/* The button at the left shows the name of the group, and an arrow for its menu. */
+#ct-groups-button {
+  --ct-icon-size: 19px !important;
+  width: auto !important;
+  max-width: min(190px, 20vw);
+  align-items: center;
+  list-style-image: url("chrome://kalahari/content/icons/groups.svg");
+
+  &::after {
+    content: "";
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin-inline: -1px 9px;
+    background: url("chrome://kalahari/content/icons/more.svg") center / contain no-repeat;
+    -moz-context-properties: fill, fill-opacity;
+    fill: currentColor;
+    opacity: 0.6;
+  }
+
+  > .toolbarbutton-menu-dropmarker {
+    display: none !important;
+  }
+
+  > .toolbarbutton-text {
+    display: none !important;
+  }
+
+  &[ct-named] {
+    > .toolbarbutton-icon {
+      display: none !important;
+    }
+
+    > .toolbarbutton-text {
+      display: block !important;
+      flex: 0 1 auto;
+      min-width: 0;
+      margin: 0 !important;
+      padding-inline: 11px 7px !important;
+      overflow: hidden;
+      font-size: 13px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+/* ---- Page menu ------------------------------------------------------------ */
+
+/* As in Safari, the field ends with the reload button, the sound button while the page plays
+ * something, and the button of the page menu. Their centers are 22px apart, and the last one is
+ * 15.5px away from the visible edge of the tab. They also remain while the address is being
+ * edited. */
+@media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+  :root[ct-page-menu]:not([customizing]) #navigator-toolbox:where(:has(#urlbar[ct-domain=""]:is([pageproxystate="valid"], [persistsearchterms]))) {
+    --ct-end: 7.5px;
+    --ct-sound: 0px;
+    --ct-reload-opacity: 0;
+    --ct-reload-gap: #000;
+
+    &:where(:has(#urlbar:not([focused], [open]))) {
+      --ct-start: 28px;
+    }
+
+    &:where(:has(.tabbrowser-tab[selected]:is([soundplaying], [muted], [activemedia-blocked]))) {
+      --ct-sound: 22px;
+    }
+
+    &:where(:has(#urlbar:hover, #stop-reload-button:is(:hover, :focus-within), .tabbrowser-tab[selected]:hover, #trust-icon-container[open])) {
+      --ct-reload-opacity: 1;
+      --ct-reload-gap: transparent;
+    }
+
+    #nav-bar-customization-target > #stop-reload-button {
+      inset-inline-end: calc(anchor(end) + 29.5px + var(--ct-sound));
+      width: 22px;
+
+      &:where(:root:has(#urlbar[focused]) *) {
+        visibility: visible;
+      }
+
+      > .toolbarbutton-1 > .toolbarbutton-icon {
+        width: 22px !important;
+        padding-inline: 4px !important;
+      }
+    }
+
+    .tabbrowser-tab[selected] .tab-audio-button {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 25.5px;
+      --button-size-icon-small: 24px !important;
+      --button-min-height-small: 24px !important;
+      z-index: 1;
+      width: 22px;
+      height: 22px;
+      margin: auto 0 !important;
+
+      &:where(:root:has(#urlbar[focused]) *) {
+        visibility: visible;
+      }
+    }
+  }
+
+  /* A tab that plays something has a blue button, and a muted one a gray button. */
+  :root[ct-page-menu]:not([customizing]) .tabbrowser-tab:is([soundplaying], [activemedia-blocked]):not([muted]) .tab-audio-button {
+    color: light-dark(rgb(0 122 255), rgb(79 158 248));
+  }
+
+  :root[ct-page-menu]:not([customizing]) #navigator-toolbox #urlbar[ct-domain=""]:is([pageproxystate="valid"], [persistsearchterms]) {
+    --ct-actions: 0px !important;
+    --ct-actions-room: 0px !important;
+
+    /* The panels of Firefox and of extensions open next to their buttons. */
+    #page-action-buttons {
+      inset-inline-end: 0;
+      width: 22px;
+      max-width: 22px;
+      overflow: clip;
+      opacity: 0;
+      z-index: -1;
+
+      > * {
+        position: absolute !important;
+        inset: 0 !important;
+        pointer-events: none !important;
+      }
+    }
+
+    #trust-icon-container {
+      box-sizing: border-box;
+      width: 22px;
+      height: 22px;
+      margin: auto -2px auto 0 !important;
+      padding: 3px !important;
+      clip-path: none;
+      border-radius: 99px;
+      background: none !important;
+
+      > #trust-icon {
+        width: 16px !important;
+        height: 16px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        list-style-image: url("chrome://kalahari/content/icons/page-menu.svg") !important;
+        -moz-context-properties: fill, fill-opacity;
+        fill: currentColor;
+        fill-opacity: 1;
+      }
+
+      > :not(#trust-icon) {
+        display: none !important;
+      }
+    }
+
+    > .urlbar-input-container {
+      --ct-room: calc(22px * var(--ct-reload-opacity, 0) + var(--ct-sound, 0px));
+      mask-image: linear-gradient(to left, #000 calc(22px + var(--ct-room)), #000 calc(26px + var(--ct-room))) !important;
+
+      &::before {
+        flex-basis: 10px !important;
+      }
+
+      &::after {
+        flex-basis: calc(33px - var(--ct-shield)) !important;
+        min-width: var(--ct-room) !important;
+      }
+    }
+
+    /* The field is now above the bar. It has a gap for the two buttons that belong to the bar. */
+    &:is([focused], [open]) {
+      pointer-events: none;
+
+      > :not(.urlbar-background) {
+        pointer-events: auto;
+      }
+
+      > .urlbar-input-container {
+        --ct-gap: calc(100% - 23px - var(--ct-room));
+        padding-inline-end: calc(26px + var(--ct-room)) !important;
+        mask-image: none !important;
+
+        &:-moz-locale-dir(ltr) {
+          clip-path: polygon(0 0, var(--ct-gap) 0, var(--ct-gap) 100%, calc(100% - 23px) 100%, calc(100% - 23px) 0, 100% 0, 100% 100%, 0 100%);
+        }
+
+        > #trust-icon-container {
+          display: flex !important;
+          position: absolute;
+          inset-block: 0;
+          inset-inline-end: 1px;
+        }
+      }
+    }
+  }
+}
+
+#ct-page-panel {
+  appearance: menupopup !important;
+  --panel-background: transparent !important;
+  --panel-background-color: transparent !important;
+  --panel-border-color: transparent !important;
+  --panel-border-radius: 0px !important;
+  --panel-box-shadow: none !important;
+  --panel-padding: 0px !important;
+  --arrowpanel-padding: 0px !important;
+  --panel-shadow-margin: 0px !important;
+  border: none !important;
+  margin: 0 !important;
+}
+
+/* Rows of 28px, measured in Safari. */
+#ct-page-list {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--ct-panel-arrow) + 16.5px) 16.5px 15.5px;
+  font: menu;
+  font-size: 13px;
+  color: light-dark(rgb(0 0 0 / 0.85), rgb(255 255 255 / 0.92));
+  -moz-window-dragging: no-drag;
+
+  &:not([ct-native-shape]) {
+    background: light-dark(rgb(246 246 246), rgb(58 60 64));
+    clip-path: var(--ct-panel-shape);
+  }
+
+  /* The bright edge of the glass. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ct-panel-edge) no-repeat;
+    pointer-events: none;
+  }
+
+  > .ct-page-row {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding-inline: 4.5px 5px;
+    border-radius: 6px;
+    white-space: nowrap;
+
+    &:focus,
+    &[open] {
+      background: AccentColor;
+      color: AccentColorText;
+    }
+
+    &[data-icon="reader"] {
+      height: 35px;
+    }
+
+    > img {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      margin-inline-end: 8.5px;
+      -moz-context-properties: fill, fill-opacity;
+      fill: currentColor;
+      fill-opacity: 1;
+    }
+
+    > .ct-page-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    > .ct-page-value {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+
+      &::after {
+        content: "";
+        width: 8px;
+        height: 14px;
+        background: url("chrome://kalahari/content/icons/levels.svg") center / contain no-repeat;
+        -moz-context-properties: fill;
+        fill: currentColor;
+      }
+    }
+  }
+
+  > .ct-page-line {
+    height: 1px;
+    margin: 8.5px 0 9px;
+    background: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.13));
+  }
+}
+
+/* ---- Motion ------------------------------------------------------------- */
+
+@media not -moz-pref("sidebar.verticalTabs") {
+  :root[ct-motion]:not([customizing]) {
+    /* Firefox waits for the end of its own transition, so there has to be one. This
+     * one is over at once, and shows the final width from its first frame on. */
+    --ct-resize: 0.1ms step-start;
+
+    #tabbrowser-tabs[ct-gliding] .tabbrowser-tab {
+      overflow: visible !important;
+    }
+
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      #urlbar:not([open]),
+      #nav-bar-customization-target > #stop-reload-button {
+        translate: var(--ct-pill-shift, 0px);
+      }
+    }
+
+    /* A tab that closes leaves at once, without a remainder of a few pixels. */
+    :is(#tabbrowser-arrowscrollbox, tab-group[ct-flat]) > .tabbrowser-tab:not([fadein], [selected]) {
+      padding-inline: 0 !important;
+    }
+
+    /* A new active tab does not wait for Firefox's opening animation. */
+    #tabbrowser-tabs:not(:has(:is(#tabbrowser-arrowscrollbox, tab-group[ct-flat]) > .tabbrowser-tab:not([fadein], [selected]))) {
+      --ct-arriving: 0 !important;
+    }
+
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      :is(#tabbrowser-arrowscrollbox, tab-group[ct-flat]) > .tabbrowser-tab[selected]:not([fadein]) {
+        --ct-count: max(1, var(--ct-siblings, sibling-count()) - 1 - var(--ct-arriving, 0));
+        --ct-width: max(var(--ct-active-width), 100cqi / var(--ct-count));
+        flex: 100 0 var(--ct-width) !important;
+        min-width: var(--ct-active-width) !important;
+        max-width: calc(var(--ct-width) + 1px) !important;
+        visibility: visible !important;
+      }
+    }
+
+    /* This copy of the dragged tab follows the pointer, together with the address. It
+     * is opaque, because other tabs pass underneath. */
+    #ct-pill {
+      position: absolute;
+      position-anchor: --ct-slot;
+      inset-block: calc(anchor(center) - var(--ct-pill-height) / 2) auto;
+      left: 0;
+      z-index: 2;
+      box-sizing: border-box;
+      height: var(--ct-pill-height);
+      padding-inline: 2px;
+      pointer-events: none;
+
+      &::before {
+        content: "";
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        box-shadow: var(--ct-glass);
+        background:
+          linear-gradient(var(--ct-active), var(--ct-active)),
+          linear-gradient(var(--ct-well), var(--ct-well)),
+          linear-gradient(var(--ct-bar, var(--ct-frame)), var(--ct-bar, var(--ct-frame)));
+      }
+    }
+
+    #navigator-toolbox[ct-dragging]:not([ct-dragging="window"]) {
+      --ct-reload-opacity: 0;
+      --ct-reload-gap: #000;
+
+      #ct-pill {
+        display: block;
+      }
+
+      .tabbrowser-tab[selected] > .tab-stack,
+      &:is([ct-dragging="lifted"], [ct-landing]) #ct-pill {
+        visibility: hidden;
+      }
+
+      @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+        #urlbar {
+          inset-inline: auto !important;
+          left: var(--ct-start) !important;
+          width: calc(var(--ct-drag-width) - var(--ct-start) - var(--ct-end)) !important;
+          pointer-events: none;
+
+          &:-moz-locale-dir(rtl) {
+            left: var(--ct-end) !important;
+          }
+        }
+
+        #stop-reload-button,
+        &:is([ct-dragging="lifted"], [ct-landing]) #urlbar {
+          visibility: hidden;
+        }
+      }
+    }
+
+    /* Away from home, the tab leaves no gap where Firefox still has it, and gets
+     * another place in front of the strip or at its start. */
+    #tabbrowser-tabs .tabbrowser-tab[ct-away][ct-away] {
+      flex: 0 0 0 !important;
+      min-width: 0 !important;
+      max-width: 0 !important;
+      padding: 0 !important;
+      visibility: hidden !important;
+    }
+
+    #tabbrowser-tabs:has(.tabbrowser-tab[ct-away]) > #tabbrowser-arrowscrollbox {
+      --ct-active-width: 0px !important;
+    }
+
+    #tabbrowser-tabs:has(> :is(#tabbrowser-arrowscrollbox, tab-group[ct-flat]) > .tabbrowser-tab[ct-away]) {
+      --ct-arriving: 1 !important;
+    }
+
+    /* The space has to be next to a tab, since tabs are cut off outside of the box
+     * they scroll in. */
+    #navigator-toolbox:has(.tabbrowser-tab[ct-away]) {
+      &[ct-dragging="pinned"] #pinned-tabs-container {
+        > .tabbrowser-tab:nth-last-child(1 of .tabbrowser-tab) {
+          margin-inline-end: var(--ct-guest) !important;
+        }
+
+        &:not(:has(> .tabbrowser-tab)) {
+          display: flex !important;
+          padding-inline: var(--ct-guest) 2px !important;
+          background: linear-gradient(var(--ct-separator), var(--ct-separator)) right 1px center / 2px 24px no-repeat;
+        }
+      }
+
+      &[ct-dragging="strip"] #tabbrowser-arrowscrollbox {
+        --ct-reserved: var(--ct-guest);
+
+        > .tabbrowser-tab:nth-child(1 of .tabbrowser-tab) {
+          margin-inline-start: var(--ct-guest) !important;
+        }
+      }
+    }
+  }
+}
+
+/* ---- Separate layout ---------------------------------------------------- */
+
+@media -moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate") {
+  /* The tab shows the icon already. */
+  #urlbar:not([ct-search=""]) #ct-icon {
+    display: none !important;
+  }
+
+  :root[ct-domain]:not([customizing]) #urlbar[ct-domain]:is([pageproxystate="valid"], [persistsearchterms]):not([focused], [open]) {
+    #page-action-buttons {
+      position: absolute;
+      inset-inline-end: 32px !important;
+      opacity: 1 !important;
+    }
+  }
+
+  /* On macOS, the field is a capsule of Liquid Glass like the buttons. */
+  :root[ct-native]:not([customizing], [privatebrowsingmode="temporary"]) #urlbar {
+    --ct-button: transparent;
+    --ct-glass: none;
+  }
+
+  /* The dragged tab consists of its icon and its title. */
+  #ct-pill {
+    position-anchor: --ct-tabs !important;
+    --ct-inset: 2px;
+    --ct-pill-height: calc(var(--ct-tabs-height) - 2 * var(--ct-inset));
+
+    > #ct-pill-text {
+      position: absolute;
+      inset: 0 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: var(--ct-font-size);
+      white-space: nowrap;
+      overflow: hidden;
+
+      > img {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        -moz-context-properties: fill;
+        fill: currentColor;
+      }
+
+      > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+  }
+}
+
+/* The first button after the wide column of the Vertical layout. */
+:root:not([customizing]) #nav-bar-customization-target > [ct-first] {
+  margin-inline-start: var(--ct-first) !important;
+}
+
+/* What a closed tab has shown in the column of the Vertical layout, until it has faded away. */
+#ct-ghost {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 99px;
+  white-space: nowrap;
+  overflow: hidden;
+
+  &[ct-active] {
+    background: var(--ct-column-active);
+    box-shadow: var(--ct-glass);
+  }
+
+  > * {
+    position: absolute;
+  }
+
+  > img {
+    aspect-ratio: 1;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  > span {
+    font-size: var(--ct-font-size);
+    line-height: 22px;
+  }
+}
+
+/* The thumbnail that a tab turns into far away from the bar. */
+#ct-thumbnail {
+  --panel-background: transparent !important;
+  --panel-background-color: transparent !important;
+  --panel-border-color: transparent !important;
+  --panel-box-shadow: none !important;
+  --panel-padding: 0px !important;
+  appearance: none !important;
+  -moz-window-shadow: none !important;
+  width: 480px !important;
+  height: 120px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+
+#ct-thumbnail-box {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: min(var(--ct-width), 460px);
+  height: 30px;
+  border-radius: 15px;
+  box-shadow: 0 0 1px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.2);
+  transition: 280ms cubic-bezier(0.3, 0, 0.3, 1);
+  transition-property: width, height, border-radius, box-shadow;
+
+  > #ct-address {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  > #ct-thumbnail-page {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #fff;
+    opacity: 0;
+    transition: opacity 100ms;
+  }
+
+  &[ct-page] {
+    width: 111px;
+    height: calc(111px * var(--ct-ratio));
+    border-radius: 0;
+    box-shadow: 0 0 1px rgb(0 0 0 / 0.4), 0 1.5px 4px rgb(0 0 0 / 0.5);
+    transition-duration: 450ms;
+
+    > #ct-thumbnail-page {
+      opacity: 1;
+      transition: opacity 160ms 240ms;
+    }
+  }
+}
+
+/* ---- Strip -------------------------------------------------------------- */
+
+/* While the strip glides to another width, the box inside of it takes its place (parts.css). */
+:root[ct-strip] #tabbrowser-arrowscrollbox[ct-stretching] {
+  overflow: visible;
+  background: none;
+}
+
+/* ---- Ring --------------------------------------------------------------- */
+
+/* In a new tab, the ring around the address waits until the tabs have come to rest, and then
+ * closes in. The script moves "--ct-ring" from 0 to 1. */
+@media (prefers-reduced-motion: no-preference) {
+  #tabbrowser-tabs[ct-fresh="waiting"] .tabbrowser-tab[selected] > .tab-stack::after {
+    opacity: 0 !important;
+  }
+
+  #tabbrowser-tabs[ct-fresh="closing"] .tabbrowser-tab[selected] > .tab-stack::after {
+    outline-width: calc(18px - 15px * var(--ct-ring, 1));
+    opacity: var(--ct-ring, 1) !important;
+  }
+}
+
+/* At first, it is larger than the strip, which must not cut it off (see also parts.css). */
+#tabbrowser-tabs[ct-fresh] > #tabbrowser-arrowscrollbox:not([overflowing]),
+#tabbrowser-tabs[ct-fresh] .tabbrowser-tab[selected] {
+  overflow: visible !important;
+}
+
+/* ---- Swipe -------------------------------------------------------------- */
+
+/* While the user swipes to another page. "out": the page moves away to the right, above
+ * the other one. "in": the other one arrives from there. "done": the picture of the new
+ * page waits for the real one. */
+.browserStack[ct-swiping] {
+  isolation: isolate;
+  overflow: clip;
+
+  > browser {
+    z-index: 3;
+  }
+
+  > :is(.ct-swipe-page, .ct-swipe-shade, .ct-swipe-shadow) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  > .ct-swipe-page {
+    z-index: 1;
+    overflow: clip;
+    background: light-dark(#fff, #1c1b22);
+
+    > :is(img, canvas) {
+      display: block;
+    }
+  }
+
+  > .ct-swipe-shade {
+    z-index: 2;
+    background: #000;
+  }
+
+  /* 81 px wide, directly to the left of the upper page. The script adds the colors. */
+  > .ct-swipe-shadow {
+    inset: 0 auto 0 -81px;
+    z-index: 2;
+    width: 81px;
+  }
+
+  &:is([ct-swiping="in"], [ct-swiping="done"]) {
+    > browser {
+      z-index: 1;
+    }
+
+    > .ct-swipe-page {
+      z-index: 4;
+    }
+  }
+
+  /* The page navigates already. A picture of the old one continues the motion. */
+  &[ct-swipe-covered] {
+    > browser {
+      z-index: 0;
+    }
+
+    > .ct-swipe-cover {
+      z-index: 3;
+    }
+  }
+}

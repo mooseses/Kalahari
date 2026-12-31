@@ -1,0 +1,31 @@
+{
+  "manifest_version": 2,
+  "name": "Kalahari",
+  "version": "1.10.0",
+  "description": "Safari's tab bar for Firefox, in the layouts Compact, Separate and Vertical, with glass or flat.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "kalahari@local",
+      "strict_min_version": "153.0"
+    }
+  },
+  "experiment_apis": {
+    "kalahari": {
+      "schema": "schema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "script": "startup.js",
+        "events": [
+          "startup"
+        ],
+        "paths": [
+          [
+            "kalahari"
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+/* What Firefox ESR 153 needs in addition to style.css. Some names were different then,
+ * and the suggestions were still a part of the address field. */
+
+:root:not([customizing], [popup-window], [taskbartab], [mini-window], [chromehidden~="toolbar"], [chromehidden~="location"]) {
+  @media not -moz-pref("sidebar.verticalTabs") {
+    --tab-block-margin: var(--ct-inset) !important;
+
+    @media -moz-pref("kalahari.layout", "separate") {
+      #TabsToolbar {
+        --tab-block-margin: var(--ct-inset) !important;
+      }
+    }
+  }
+
+  /* The address field is in front of the whole window here and sees the page anyway. */
+  @media -moz-pref("sidebar.verticalTabs") {
+    #navigator-toolbox {
+      position: relative !important;
+    }
+  }
+
+  /* The field is in front of the reload button while you type, and lets a click on this
+   * button through. */
+  @media -moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate") {
+    #urlbar[focused] {
+      pointer-events: none;
+
+      > * {
+        pointer-events: auto;
+      }
+    }
+  }
+
+  #navigator-toolbox {
+    --tab-selected-textcolor: currentColor !important;
+    --tab-selected-color-scheme: inherit !important;
+    --ct-lead: 28px !important;
+  }
+
+  #PersonalToolbar {
+    --ct-home: light-dark(#f9f9fb, #2b2a33) !important;
+  }
+
+  &[lwtheme] #PersonalToolbar {
+    --ct-home: transparent !important;
+  }
+
+  #urlbar:not([ct-domain="name"]) {
+    --ct-shield: 26px !important;
+  }
+
+  #urlbar {
+    /* Otherwise, the panel could only see the address field and not the tab. */
+    will-change: auto !important;
+    height: var(--ct-field-height, var(--ct-pill-height)) !important;
+
+    > .urlbar-input-container {
+      height: 100% !important;
+      padding-block: 0 !important;
+      border-block-width: 0 !important;
+    }
+
+    .searchmode-switcher {
+      --button-background-color: transparent !important;
+      margin-inline: 4px 2px !important;
+    }
+
+    .urlbarView-body-inner {
+      border-block-start: none !important;
+    }
+
+    /* The panel floats below the tab and gets a background of its own. */
+    &[breakout-extend] > .urlbarView {
+      --ct-panel: min(max(anchor-size(width) + var(--ct-panel-more), var(--ct-panel-width)), 100vw - 16px);
+      position: fixed !important;
+      position-anchor: --ct-active;
+      inset-block: calc(anchor(end) + var(--ct-panel-gap) - var(--ct-panel-lift, 3px)) auto !important;
+      z-index: 1;
+      inset-inline: clamp(8px, anchor(center) - var(--ct-panel) / 2, 100vw - 8px - var(--ct-panel)) auto !important;
+      box-sizing: border-box;
+      width: var(--ct-panel) !important;
+      margin: 0 !important;
+      padding: var(--ct-panel-padding, 6px 11px);
+      background: none !important;
+      border-radius: var(--ct-panel-radius);
+      box-shadow: 0 0 14px rgb(0 0 0 / 0.2);
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--ct-panel-fill);
+      }
+
+      > #ct-panel-page {
+        position: absolute;
+        inset: -64px auto auto -64px;
+        z-index: -2;
+        width: calc(100% + 128px);
+        height: 928px;
+        filter: blur(5.5px) var(--ct-panel-tone); /* the picture itself is not sharp either */
+      }
+    }
+  }
+}

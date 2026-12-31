@@ -1,0 +1,2518 @@
+/* Kalahari: Safari's compact tab bar for Firefox.
+ *
+ * Everything sits in one row, and the active tab IS the address bar.
+ * Sizes and colors were measured in Safari 27.2, in light and dark mode.
+ * Made for Firefox 162 and later.
+ * Requires toolkit.legacyUserProfileCustomizations.stylesheets = true.
+ *
+ * How it works (CSS anchor positioning, no scripts):
+ *   1. The nav bar stays in the normal flow and forms the row. The place where
+ *      the address bar used to be becomes an empty "slot".
+ *   2. The tab strip is anchored to that slot.
+ *   3. The address bar and the reload button are anchored to the active tab.
+ *
+ * All colors are translucent layers on top of the theme's frame color, so they
+ * follow Adaptive Tab Bar Colour and any other theme.
+ *
+ * The capsule look takes its cues from Neptune (MIT, (c) 2024 AYAYA):
+ * https://github.com/yiiyahui/Neptune-Firefox
+ */
+
+/* ---- Settings ----------------------------------------------------------- */
+
+:root {
+  /* Largest width of a tab. One, two or three tabs that need less than the whole
+   * strip are in the middle of the window. */
+  --ct-tab-max-width: 24.2vw;
+
+  /* Minimum width of the active tab: 90 % of the largest one, and at most a third of
+   * the strip. The other tabs share the rest. */
+  --ct-active-width: max(160px, min(21.8vw, 33.4cqi));
+
+  /* Smallest inactive tab (favicon only). Below that, the strip scrolls. */
+  --ct-tab-min-width: 44px;
+
+  /* Row height = strip height + 2x padding = 52px, as in Safari. With a padding
+   * of 4px, the row shrinks to 44px. */
+  --ct-strip-height: 36px;
+  --ct-row-padding: 8px;
+
+  /* The space between the strip and the buttons after it. */
+  --ct-strip-gap: 8px;
+
+  /* Separate and Vertical layout: the largest width of the address field. */
+  --ct-field-width: calc(41vw - 7px);
+
+  /* Separate layout: the height of the strip in the second row, the space below this strip,
+   * and the minimum widths of the active tab and of the others. */
+  --ct-tabs-height: 32px;
+  --ct-tabs-gap: 6px;
+  --ct-tabs-active-width: 197px;
+  --ct-tabs-min-width: 33px;
+
+  /* Vertical layout: the height of a tab, the space around the tabs, the size of their icons,
+   * and the limits of the width of the column. */
+  --ct-column-tab: 36px;
+  --ct-column-gap: 8px;
+  --ct-column-icon: 22px;
+  --ct-column-min: 210px;
+  --ct-column-max: 400px;
+
+  /* The column has a color of its own, regardless of the page. */
+  --ct-column-color: light-dark(#f4f3f3, #2a2a2a);
+  --ct-column-line: light-dark(#e5e5e5, #393939);
+  --ct-side-color: light-dark(#ededed, #323232); /* the bookmarks */
+  --ct-column-active: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.13));
+  --ct-column-hover: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.05));
+
+  /* Minimum width of the suggestions panel, which floats below the active tab. */
+  --ct-panel-width: 472px;
+  --ct-panel-more: 8px; /* how much wider than the address it is at least */
+  --ct-panel-gap: 8px;
+  --ct-panel-radius: 22px;
+
+  /* Fills, all on top of the frame color: the strip behind the tabs, a hovered
+   * tab, the active tab, and the toolbar buttons. */
+  --ct-well: light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.113));
+  --ct-hover: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.05));
+  --ct-active: light-dark(rgb(255 255 255 / 0.38), rgb(255 255 255 / 0.04));
+  --ct-button: light-dark(rgb(250 250 250 / 0.35), rgb(255 255 255 / 0.13));
+  --ct-separator: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.12));
+
+  /* Text and icons, unless a theme has its own colors for them. */
+  --ct-text: light-dark(rgb(0 0 0 / 0.85), rgb(255 255 255 / 0.92));
+  --ct-symbol: light-dark(rgb(0 0 0 / 0.85), rgb(255 255 255 / 0.98)); /* icons of the buttons */
+
+  /* On top of a button below the pointer, and of a pressed one. */
+  --ct-button-hover: light-dark(rgb(0 0 0 / 0.036), rgb(255 255 255 / 0.11));
+  --ct-button-press: light-dark(rgb(0 0 0 / 0.067), rgb(255 255 255 / 0.19));
+
+  /* On a light bar, the active tab cancels out the strip below it, so that it
+   * has the color of the bar and not just a lighter shade of the strip. */
+  --ct-active-lift: brightness(1.11);
+
+  /* Icons of the buttons in an inactive window. */
+  --ct-idle-icon: 0.4;
+
+  /* The dark lines at the sides of the glass, see below. */
+  --ct-edge: light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.5));
+
+  /* Menus and panels. On macOS, the system itself provides the material of the native ones. */
+  --ct-menu: light-dark(rgb(246 246 246 / 0.72), rgb(42 42 42 / 0.68));
+  --ct-menu-lift: blur(30px) saturate(1.8);
+
+  /* The suggestions panel lets more of the page through. */
+  --ct-panel-fill: light-dark(rgb(251 251 251 / 0.48), rgb(106 106 106 / 0.28));
+  --ct-panel-tone: saturate(1.5) brightness(1.05);
+
+  /* The line between the bar and the page. */
+  --ct-line: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.075));
+
+  /* Glides: tabs that change their width, tabs that make room for a dragged one,
+   * and the address when you start or stop editing it. All of them follow the
+   * spring measured in Safari. */
+  --ct-spring: linear(0, 0.18 10%, 0.46 20%, 0.68 30%, 0.82 40%, 0.9 50%, 0.95 60%, 0.985 80%, 1);
+  --ct-resize: 250ms var(--ct-spring);
+  --ct-make-room: 250ms var(--ct-spring);
+  --ct-edit: 375ms linear(0, 0.5 20%, 0.85 40%, 0.96 60%, 0.99 80%, 1);
+
+  /* Size of the address and the tab titles. */
+  --ct-font-size: 13px;
+
+  /* Color of the bar when no theme is active, as in Safari above a white page. */
+  --ct-frame: light-dark(#fff, #262626);
+}
+
+/* Glass edge of the active tab and the buttons: a bright line at the top and bottom, whose
+ * inner half is weaker, a soft glow, and thin dark lines at the sides. */
+#navigator-toolbox,
+#sidebar-container,
+.tabbrowser-tab[selected] > .tab-stack > .tab-background {
+  --ct-glass:
+    inset 0 0.5px light-dark(#fff, rgb(255 255 255 / 0.14)),
+    inset 0 -0.5px light-dark(#fff, rgb(255 255 255 / 0.14)),
+    inset 0 1px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.13)),
+    inset 0 -1px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.13)),
+    inset 0 3px 4px -2px light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.08)),
+    inset 0 -3px 4px -2px light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.08)),
+    -0.5px 0 var(--ct-edge),
+    0.5px 0 var(--ct-edge),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.04), transparent),
+    0 1px 4px light-dark(rgb(0 0 0 / 0.05), transparent);
+}
+
+/* In an inactive window, the glass is flat: one dark line around it, without any light. */
+:is(#navigator-toolbox, #sidebar-container, .tabbrowser-tab[selected] > .tab-stack > .tab-background):-moz-window-inactive {
+  --ct-glass:
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.13), var(--ct-edge)),
+    -0.5px 0 light-dark(rgb(0 0 0 / 0.09), var(--ct-edge)),
+    0.5px 0 light-dark(rgb(0 0 0 / 0.09), var(--ct-edge));
+}
+
+/* Firefox's own theme has a gradient from purple to orange here. */
+:root:not([lwtheme]) {
+  --toolbox-background-image: none !important;
+  --toolbox-background-color: var(--ct-frame) !important;
+  --toolbox-background-color-inactive: var(--ct-frame) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([lwtheme]) {
+    --ct-idle-icon: 0.24;
+    --ct-active-lift: none;
+    --ct-panel-tone: brightness(0.633) saturate(2.5);
+  }
+}
+
+:root[lwtheme] {
+  --ct-frame: var(--lwt-accent-color);
+}
+
+:root[lwtheme-brighttext] {
+  --ct-idle-icon: 0.24;
+  --ct-active-lift: none;
+  --ct-panel-tone: brightness(0.633) saturate(2.5);
+}
+
+/* ---- Layout ------------------------------------------------------------- */
+
+@supports (anchor-name: --a) {
+
+/* Safari has no scroll arrows: a swipe or the wheel scrolls the strip. They stay
+ * as invisible zones at both ends, where a dragged tab scrolls it. They live in
+ * a shadow tree, which a style query reaches and ::part() here does not. */
+@media not -moz-pref("sidebar.verticalTabs") {
+  @container style(--ct-has-arrows: 1) {
+    #scrollbutton-up,
+    #scrollbutton-down {
+      position: absolute !important;
+      inset-block: 0;
+      z-index: 4;
+      opacity: 0 !important;
+      pointer-events: var(--ct-scroll-zones) !important;
+    }
+
+    #scrollbutton-up {
+      inset-inline-start: 0;
+    }
+
+    #scrollbutton-down {
+      inset-inline-end: 0;
+    }
+  }
+}
+
+/* Firefox scrolls a newly selected tab into view, but considers a sticky tab
+ * visible already. Turning sticky only after a moment lets it scroll first. */
+@keyframes ct-stick {
+  from, to { position: sticky; }
+}
+
+/* When the address loses the focus, it glides from the start of the tab back to its middle. In
+ * the other layouts, it also takes the opposite way. */
+@keyframes ct-edit-start {
+  from { translate: clamp(0px, 25cqi - 30px, 60px); opacity: 0.4; }
+}
+
+@keyframes ct-edit-end {
+  from { translate: clamp(-60px, (100% - 100cqi) / 2 + 10px, 0px); opacity: 0.4; }
+}
+
+:root:not([customizing], [popup-window], [taskbartab], [mini-window], [chromehidden~="toolbar"], [chromehidden~="location"]) {
+  --ct-inset: 3px; /* between the strip and the pills inside it */
+  --ct-pill-height: calc(var(--ct-strip-height) - 2 * var(--ct-inset));
+
+  @media not -moz-pref("sidebar.verticalTabs") {
+    --tab-min-height: var(--ct-pill-height) !important;
+    --tab-margin-block: var(--ct-inset) !important;
+    --tab-border-radius: 99px !important;
+    --tab-box-shadow-selected: none !important;
+  }
+
+  --toolbarbutton-border-radius: 99px !important;
+  --urlbar-height: var(--ct-pill-height) !important;
+  --urlbar-min-height: var(--ct-pill-height) !important;
+  --urlbar-margin-inline: 0px !important;
+  --urlbar-border-radius: 99px !important;
+  --urlbar-background-overhang-open: 4px !important;
+
+  #navigator-toolbox {
+    position: relative !important;
+    border-bottom: none !important;
+  }
+
+  @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+    #navigator-toolbox {
+      /* Space the address bar leaves free at each end of the active tab. */
+      --ct-start: 46px; /* close button and favicon, which is the drag handle */
+      --ct-lead: 23px; /* the same with only one of them, while the address is being edited */
+      --ct-end: 8px;
+
+      /* As in Safari, the reload button only appears next to the pointer, even while a page loads. */
+      &:where(:has(#nav-bar-customization-target > #stop-reload-button):not(:has(#urlbar[pageproxystate="invalid"]:not([persistsearchterms])))):where(
+        :has(#urlbar:hover, #stop-reload-button:is(:hover, :focus-within), .tabbrowser-tab[selected]:hover),
+        :has(#urlbar:not([focused], [open]) :is(.urlbar-page-action:not([hidden], [disabled], #pageActionButton, #star-button-box), #userContext-icons:not([hidden]), #urlbar-zoom-button:not([hidden]), #star-button:is([starred], [open])))
+      ) {
+        --ct-reload-opacity: 1;
+        --ct-reload-gap: transparent;
+      }
+
+      @media -moz-pref("kalahari.star.always") {
+        &:where(:has(#urlbar:not([focused], [open], [pageproxystate="invalid"]) #star-button-box:not([hidden]))) {
+          --ct-reload-opacity: 1;
+          --ct-reload-gap: transparent;
+        }
+      }
+
+      &:where(:has(.tabbrowser-tab[selected]:is([soundplaying], [muted], [activemedia-blocked]))) {
+        --ct-start: 68px;
+      }
+
+      &:where(:has(.tabbrowser-tab[selected][pinned])) {
+        --ct-start: 28px;
+      }
+
+      /* An empty field shows the magnifier and the hint instead of the favicon. */
+      &:where(:has(#urlbar[pageproxystate="invalid"]:not([focused], [usertyping]))) {
+        --ct-start: 40px;
+        --ct-end: 40px;
+
+        .tabbrowser-tab[selected] .tab-icon-stack {
+          visibility: hidden;
+        }
+      }
+
+      /* The results of a search: a magnifier and the words, and the buttons of a page. */
+      &:where(:has(#urlbar[persistsearchterms]:not([focused], [open]))) {
+        --ct-start: 28px;
+        --ct-end: 8px;
+
+        .tabbrowser-tab[selected] .tab-icon-stack {
+          visibility: hidden;
+        }
+      }
+
+      /* While you type, the address has the tab for itself. */
+      &:where(:has(#urlbar[focused])) {
+        --ct-start: 4px;
+        --ct-end: 4px;
+        --ct-reload-opacity: 0;
+        --ct-reload-gap: #000;
+
+        #stop-reload-button,
+        .tabbrowser-tab[selected] :is(.tab-icon-stack, .tab-audio-button, .tab-close-button) {
+          visibility: hidden;
+        }
+
+        .tabbrowser-tab[selected] > .tab-stack::after {
+          opacity: 1;
+        }
+
+        /* The dark lines at the sides would show through the ring. */
+        .tabbrowser-tab[selected] > .tab-stack > .tab-background {
+          --ct-edge: transparent;
+        }
+      }
+
+      /* The icon of the page comes first until then, and otherwise the magnifier. Below the
+       * pointer, the close button takes this place. */
+      &:where(:has(#urlbar[focused][pageproxystate="valid"])),
+      &:where(:has(#urlbar[focused]:not([searchmode]))):where(:has(#urlbar:hover, .tabbrowser-tab[selected]:hover)) {
+        --ct-start: var(--ct-lead);
+
+        #urlbar :is(#trust-icon-container, .trust-icon-container, #identity-box, #searchmode-switcher, .searchmode-switcher) {
+          display: none !important;
+        }
+
+        .tabbrowser-tab[selected] .tab-close-button {
+          visibility: visible;
+        }
+
+        .tabbrowser-tab[selected] .tab-content {
+          padding-inline-start: 8px !important;
+        }
+      }
+
+      &:where(:has(#urlbar[focused][pageproxystate="valid"])):where(:not(:has(#urlbar:hover, .tabbrowser-tab[selected]:hover))) .tabbrowser-tab[selected] .tab-icon-stack {
+        visibility: visible;
+      }
+    }
+  }
+
+  /* The line below the bar lies on top of the page, and replaces Firefox's own. */
+  #browser {
+    position: relative;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 3; /* below the bar when it floats, as next to the menu bar in fullscreen */
+      height: 1px;
+      background: var(--ct-line);
+      pointer-events: none;
+
+      @media (min-resolution: 1.5dppx) {
+        height: 0.5px;
+      }
+    }
+  }
+
+  &[inDOMFullscreen] #browser::before {
+    display: none;
+  }
+
+  .browserContainer {
+    border-top: none !important;
+  }
+
+  /* Firefox's own theme tints text, icons and buttons purple. Here, they are black or
+   * white. Other themes keep the colors of their text. */
+  #navigator-toolbox {
+    --toolbarbutton-background-color-hover: var(--ct-button-hover) !important;
+    --toolbarbutton-background-color-active: var(--ct-button-press) !important;
+    --button-background-color-ghost-hover: var(--ct-button-hover) !important;
+    --button-background-color-ghost-active: var(--ct-button-press) !important;
+    --button-text-color-ghost: currentColor !important;
+    --button-text-color-ghost-hover: currentColor !important;
+    --button-text-color-ghost-active: currentColor !important;
+  }
+
+  &:not([lwtheme]) #navigator-toolbox,
+  #navigator-toolbox[ct-look] {
+    color: var(--ct-text) !important;
+    --lwt-text-color: currentColor !important;
+    --toolbar-text-color: currentColor !important;
+    --toolbox-text-color: currentColor !important;
+    --toolbox-text-color-current: currentColor !important;
+    --toolbar-field-text-color: currentColor !important;
+    --toolbarbutton-icon-fill: var(--ct-symbol) !important;
+    --tab-text-color: currentColor !important;
+    --tab-text-color-hover: currentColor !important;
+    --tab-text-color-selected: currentColor !important;
+  }
+
+  /* The panel below the address has its own background, and so its own text color. */
+  &:not([lwtheme]) #navigator-toolbox {
+    --toolbar-field-text-color-focus: currentColor !important;
+
+    .urlbarView {
+      color: var(--ct-text) !important;
+    }
+  }
+
+  /* 1. The nav bar is the row. */
+  #nav-bar {
+    position: static !important;
+    background: none !important;
+    color: inherit !important;
+    border-top: none !important;
+    padding-inline: 4px 8px !important;
+    -moz-window-dragging: drag;
+
+    /* Its own window buttons, normally reserved for vertical tabs. */
+    > .titlebar-buttonbox-container {
+      display: flex !important;
+    }
+
+    toolbarspring {
+      display: none !important;
+    }
+  }
+
+  &:not([customtitlebar], [inFullscreen]) #nav-bar > .titlebar-buttonbox-container,
+  #toolbar-menubar:not([autohide], [collapsed]) ~ #nav-bar > .titlebar-buttonbox-container {
+    display: none !important;
+  }
+
+  @media (-moz-platform: macos) {
+    #nav-bar .titlebar-buttonbox {
+      margin-inline: 15px 13px !important;
+    }
+
+    &[inFullscreen] #nav-bar > .titlebar-buttonbox-container {
+      display: none !important;
+    }
+  }
+
+  /* In an inactive window, the icons of the buttons fade. All texts stay as they are, and
+   * so does the strip. */
+  &[customtitlebar] {
+    :is(#TabsToolbar, #nav-bar):-moz-window-inactive {
+      opacity: 1 !important;
+    }
+
+    :is(#nav-bar, #TabsToolbar) .toolbarbutton-1:-moz-window-inactive {
+      opacity: 1 !important;
+
+      > * {
+        opacity: var(--ct-idle-icon) !important;
+      }
+    }
+
+    /* The active tab and the glass of the buttons turn grey. */
+    #navigator-toolbox:-moz-window-inactive {
+      --ct-active-shade: light-dark(rgb(0 0 0 / 0.075), rgb(0 0 0 / 0.17));
+      --ct-button: light-dark(rgb(0 0 0 / 0.075), rgb(255 255 255 / 0.1));
+    }
+  }
+
+  #PersonalToolbar {
+    background: none !important;
+    color: inherit !important;
+  }
+
+  /* Bookmarks that only appear on the home page belong to this page. They take its
+   * color, and the line lies above them. Without any bookmarks, there is no row. */
+  @media -moz-pref("browser.toolbars.bookmarks.visibility", "newtab") {
+    #PersonalToolbar {
+      --ct-home: light-dark(#f7f6fb, #131215);
+      position: relative;
+      background: var(--ct-home) !important;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: 1px;
+        background: var(--ct-line);
+        pointer-events: none;
+
+        @media (min-resolution: 1.5dppx) {
+          height: 0.5px;
+        }
+      }
+
+      &[initialized]:has(> #personal-toolbar-empty:not([hidden])) {
+        display: none;
+      }
+
+      /* A theme gives the bar and the page the same color. */
+      :root[lwtheme] & {
+        --ct-home: transparent;
+      }
+    }
+
+    #navigator-toolbox:has(> #PersonalToolbar:not([collapsed="true"]) > #personal-toolbar-empty[hidden]) ~ #browser::before {
+      display: none;
+    }
+  }
+
+  /* A private window: the word "Private" is part of the sidebar button. Without this
+   * button, it is on its own, in front of the tabs. */
+  :is(.private-browsing-indicator-with-label, #private-browsing-indicator-button, .private-browsing-indicator-button) {
+    order: -1 !important;
+    align-self: center;
+    align-items: center;
+    height: var(--ct-strip-height) !important;
+    margin: 0 4px !important;
+    padding: 0 12px !important;
+    background: var(--ct-button) !important;
+    border-radius: 99px !important;
+    box-shadow: var(--ct-glass);
+
+    :root:has(#nav-bar-customization-target > #sidebar-button ~ #urlbar-container) & {
+      display: none !important;
+    }
+
+    > * {
+      display: none !important;
+    }
+  }
+
+  &[privatebrowsingmode="temporary"] #nav-bar-customization-target > #sidebar-button:has(~ #urlbar-container)::after,
+  :is(.private-browsing-indicator-with-label, #private-browsing-indicator-button, .private-browsing-indicator-button)::after {
+    content: var(--ct-private, "Private");
+    color: light-dark(rgb(138 138 137), rgb(150 152 152));
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  &[privatebrowsingmode="temporary"] #nav-bar-customization-target > #sidebar-button:has(~ #urlbar-container) {
+    width: auto !important;
+    max-width: none !important;
+    padding-inline-end: 10px !important;
+  }
+
+  /* The address of a private window is always light on dark. */
+  &[privatebrowsingmode="temporary"] {
+    --ct-panel-tone: brightness(0.633) saturate(2.5);
+
+    /* Separate and Vertical layout: dark glass, which is lighter on a light bar. */
+    --ct-private-field: rgb(43 43 43 / 0.737);
+
+    @media (prefers-color-scheme: dark) {
+      --ct-private-field: rgb(10 10 10 / 0.737);
+    }
+
+    #navigator-toolbox[ct-look="light"] {
+      --ct-private-field: rgb(43 43 43 / 0.737);
+    }
+
+    #navigator-toolbox[ct-look="dark"] {
+      --ct-private-field: rgb(10 10 10 / 0.737);
+    }
+
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      .tabbrowser-tab[selected],
+      #ct-pill {
+        --ct-active: light-dark(rgb(93 93 93), rgb(15 15 16)) !important;
+        --ct-active-shade: transparent !important;
+        --ct-active-lift: none !important;
+
+        &:-moz-window-inactive {
+          --ct-active: light-dark(rgb(93 93 93), rgb(255 255 255 / 0.075)) !important;
+        }
+      }
+
+      .tabbrowser-tab[selected] .tab-content {
+        color-scheme: dark !important;
+        color: rgb(255 255 255 / 0.9) !important;
+      }
+    }
+
+    @media -moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate") {
+      #urlbar {
+        background: var(--ct-private-field) !important;
+      }
+    }
+
+    #urlbar,
+    #nav-bar-customization-target > #stop-reload-button {
+      color-scheme: dark !important;
+      color: rgb(255 255 255 / 0.9) !important;
+      --toolbar-color: rgb(255 255 255 / 0.9) !important;
+      --toolbar-field-text-color: rgb(255 255 255 / 0.9) !important;
+      --toolbar-field-color: rgb(255 255 255 / 0.9) !important;
+      --toolbar-field-focus-color: rgb(255 255 255 / 0.9) !important;
+      --urlbar-box-background-color: rgb(255 255 255 / 0.12) !important;
+      --urlbar-box-background-color-focus: rgb(255 255 255 / 0.12) !important;
+      --urlbar-box-background-color-hover: rgb(255 255 255 / 0.2) !important;
+      --urlbar-box-background-color-active: rgb(255 255 255 / 0.28) !important;
+      --urlbar-box-text-color: currentColor !important;
+      --urlbar-box-text-color-hover: currentColor !important;
+    }
+  }
+
+  #urlbar-container {
+    anchor-name: --ct-slot;
+    -moz-window-dragging: drag; /* only the tabs and the address itself are not for moving the window */
+    position: static !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 330px !important;
+    min-height: calc(var(--ct-strip-height) + 2 * var(--ct-row-padding)) !important;
+    margin-inline: 0 !important;
+    padding: 0 !important;
+  }
+
+  @media not -moz-pref("sidebar.verticalTabs") {
+    /* 2. The tab strip fills the slot. */
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      #TabsToolbar {
+        position: absolute !important;
+        position-anchor: --ct-slot;
+        inset-block: anchor(start) anchor(end);
+        inset-inline: anchor(start) anchor(end);
+      }
+    }
+
+    #TabsToolbar {
+      align-items: center;
+      padding: 0 !important;
+
+      > :is(.titlebar-buttonbox-container, .titlebar-spacer),
+      toolbarspring {
+        display: none !important;
+      }
+    }
+
+    #tabbrowser-tabs {
+      anchor-name: --ct-tabs;
+      --tab-max-width: 100vw !important;
+      --tab-min-width-pref: var(--ct-tab-min-width) !important;
+
+      @media (prefers-reduced-motion: no-preference) {
+        --tab-width-transition: flex-basis var(--ct-resize), min-width var(--ct-resize), max-width var(--ct-resize) !important;
+        --tab-dragover-transition: transform var(--ct-make-room) !important;
+      }
+      border-inline: none !important;
+      margin-inline: 0 var(--ct-strip-gap) !important;
+      padding-inline-start: 0 !important;
+
+      /* The line between this strip and buttons in front of it. */
+      &::before {
+        display: none !important;
+      }
+
+      /* Few tabs do not fill the strip. It is then in the middle of the window, as far as
+       * the buttons on both sides leave space. Without the script, which knows where the
+       * strip starts, it is in the middle between them. */
+      @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+        #navigator-toolbox:not([ct-frozen]) &:not(:has(.tabbrowser-tab[pinned], tab-group:not([ct-flat]), tab-split-view-wrapper)) {
+          --ct-few: 1;
+
+          &:has(.tabbrowser-tab:nth-child(2 of .tabbrowser-tab:is([selected], [ct-away], [fadein]:not([hidden])))) {
+            --ct-few: 2;
+          }
+
+          &:has(.tabbrowser-tab:nth-child(3 of .tabbrowser-tab:is([selected], [ct-away], [fadein]:not([hidden])))) {
+            --ct-few: 3;
+          }
+
+          &:has(.tabbrowser-tab:nth-child(4 of .tabbrowser-tab:is([selected], [ct-away], [fadein]:not([hidden])))) {
+            --ct-few: 9;
+          }
+
+          > #tabbrowser-arrowscrollbox {
+            --ct-span: calc(var(--ct-few) * var(--ct-tab-max-width));
+            max-width: var(--ct-span);
+            margin-inline: max(0px, min(50vw - var(--ct-span) / 2 - var(--ct-slot-start, (50vw - 50%)), 100% - var(--ct-span))) 0 !important;
+          }
+        }
+      }
+
+    }
+
+    #tabbrowser-arrowscrollbox {
+      position: relative;
+      background: var(--ct-well);
+      border-radius: 99px;
+      overflow: clip;
+      container-type: inline-size;
+      --ct-has-arrows: 1; /* for the scroll arrows above */
+      --ct-scroll-zones: none;
+
+      #navigator-toolbox[movingtab] & {
+        --ct-scroll-zones: auto;
+      }
+    }
+
+    /* The new tab button has a fixed place next to the strip. */
+    #tabs-newtab-button {
+      display: none !important;
+    }
+
+    #tabbrowser-tabs[hasadjacentnewtabbutton] ~ #new-tab-button {
+      display: flex !important;
+    }
+
+    /* Widths glide only between two known values. With plain tabs, they follow from
+     * the number of tabs, and the flexbox evens out the rest. Groups and split
+     * views leave them to the flexbox alone. */
+    #tabbrowser-tabs:not(:has(tab-group:not([ct-flat]), tab-split-view-wrapper, #tabbrowser-arrowscrollbox > .tabbrowser-tab[hidden]:not([ct-other]))) {
+      --ct-arriving: 0;
+
+      /* An active tab that is pinned takes no space in the strip. */
+      &:has(> #pinned-tabs-container > .tabbrowser-tab[selected]) > #tabbrowser-arrowscrollbox {
+        --ct-active-width: 0px;
+      }
+
+      /* A tab that opens or closes. */
+      &:has(:is(#tabbrowser-arrowscrollbox, tab-group[ct-flat]) > .tabbrowser-tab:not([fadein])) {
+        --ct-arriving: 1;
+      }
+
+      :is(#tabbrowser-arrowscrollbox, tab-group[ct-flat]) > .tabbrowser-tab {
+        flex-basis: 0 !important;
+
+        &[fadein] {
+          /* Firefox ESR 153 cannot count yet. There, the script does it. */
+          --ct-count: max(1, var(--ct-siblings, sibling-count()) - 1 - var(--ct-arriving));
+          --ct-room: calc(100cqi - var(--ct-reserved, 0px));
+          --ct-selected-width: max(var(--ct-active-width), var(--ct-room) / var(--ct-count));
+          --ct-width: max(var(--ct-tab-min-width), (var(--ct-room) - var(--ct-selected-width)) / max(1, var(--ct-count) - 1));
+          flex-basis: var(--ct-width) !important;
+
+          /* Firefox reads the first tab's limit once and would keep it for good.
+           * With a percentage in it, there is no number for it to keep. */
+          --tab-max-width: calc(var(--ct-width) + 1px + 0.001%) !important;
+
+          &[selected] {
+            --ct-width: var(--ct-selected-width);
+            flex-shrink: 0 !important;
+          }
+        }
+      }
+    }
+
+    /* Firefox View has a hidden tab. While it is open, the address bar needs it. */
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      .tabbrowser-tab[selected][hidden] {
+        display: flex !important;
+        pointer-events: none;
+
+        .tab-close-button {
+          pointer-events: auto;
+        }
+      }
+    }
+
+    /* 3. The active tab hosts the address bar. */
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      .tabbrowser-tab[selected] {
+        anchor-name: --ct-active;
+
+        /* When the tabs overflow, the active tab sticks to the edge of the strip
+         * instead of scrolling away together with the address bar. */
+        #tabbrowser-tabs:not([movingtab]) & {
+          inset-inline: 0;
+          z-index: 2;
+          animation: ct-stick 1ms 250ms forwards;
+        }
+
+        &[fadein] {
+          min-width: var(--ct-active-width) !important;
+        }
+
+        .tab-label-container {
+          visibility: hidden;
+        }
+      }
+    }
+  }
+
+  #urlbar-container,
+  #urlbar {
+    --urlbar-container-height: var(--ct-pill-height) !important;
+  }
+
+  #urlbar {
+    position: absolute !important;
+    position-anchor: --ct-active;
+    position-visibility: always;
+    inset-block: calc(anchor(center) - var(--ct-pill-height) / 2) auto !important;
+    inset-inline: calc(anchor(start) + var(--ct-start)) calc(anchor(end) + var(--ct-end)) !important;
+    z-index: 3;
+    width: auto !important;
+    margin: 0 !important;
+    font-size: var(--ct-font-size) !important;
+    -moz-window-dragging: no-drag;
+
+    /* The pill of the tab is the background. */
+    > .urlbar-background {
+      display: none !important;
+    }
+
+    > .urlbar-input-container {
+      --urlbar-input-growth-open-inline: 0px !important;
+      --urlbar-input-growth-open-block: 0px !important;
+      container-type: inline-size;
+      border-color: transparent !important;
+      outline: none !important;
+    }
+
+    .urlbar-go-button,
+    #urlbar-revert-button-container {
+      display: none !important;
+    }
+
+    /* The words of a search stand alone, without the name of the search engine. */
+    &[persistsearchterms]:not([focused], [open]) {
+      .searchmode-switcher {
+        --icon-size: 14.3px !important;
+        width: 14.3px !important;
+        min-width: 0 !important;
+        margin-inline: 0 2px !important;
+        opacity: 0.53 !important;
+      }
+
+      .searchmode-switcher-title,
+      .searchmode-switcher-close {
+        display: none !important;
+      }
+
+      :is(#trust-icon-container, .trust-icon-container) {
+        display: flex !important;
+      }
+    }
+
+    #urlbar-input:placeholder-shown {
+      text-overflow: ellipsis;
+    }
+
+    &[focused] > .urlbar-input-container {
+      column-gap: 0 !important;
+    }
+
+    &[focused][pageproxystate="valid"] > .urlbar-input-container {
+      column-gap: 4px !important;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .urlbar-input-box {
+        animation: ct-edit-end var(--ct-edit);
+      }
+
+      @media -moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate") {
+        &[focused] .urlbar-input-box {
+          animation-name: ct-edit-start;
+        }
+      }
+
+      @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+        &[focused] .urlbar-input-box {
+          animation: none;
+        }
+      }
+    }
+
+    /* At rest, the address is centered in the tab. The shield is at the end,
+     * like the page menu in Safari. */
+    &:not([focused], [open]) {
+      overflow: clip;
+
+      > .urlbar-input-container {
+        /* Firefox positions the address once, right after the tab switch. While
+         * the tab is still growing, the address has its final width already. */
+        min-width: calc(160px - var(--ct-start) - var(--ct-end)) !important;
+
+        /* A long address fades out below the reload button. It keeps its width,
+         * since Firefox would otherwise scroll it. */
+        #urlbar[pageproxystate="valid"] > & {
+          mask-image: linear-gradient(to left, #000 24px, var(--ct-reload-gap, #000) 24px 50px, #000 64px);
+
+          &:-moz-locale-dir(rtl) {
+            mask-image: linear-gradient(to right, #000 24px, var(--ct-reload-gap, #000) 24px 50px, #000 64px);
+          }
+        }
+
+        /* Even out both ends. Long addresses use up this space first. */
+        &::before,
+        &::after {
+          content: "";
+          flex: 0 99999999 10px;
+        }
+
+        &::before {
+          margin-inline-end: auto;
+        }
+
+        &::after {
+          order: 1;
+          margin-inline-start: auto;
+          flex: 0 99999999 26px;
+        }
+
+        #urlbar[pageproxystate="invalid"] > &::before,
+        #urlbar[pageproxystate="invalid"] > &::after {
+          flex-basis: 0;
+        }
+
+        > :is(#trust-icon-container, .trust-icon-container) {
+          order: 2;
+          flex-shrink: 0;
+          white-space: nowrap;
+        }
+      }
+
+      /* The bit of extra room keeps rounding from looking like an overflow. */
+      .urlbar-input-box {
+        flex: 0.02 1 auto !important;
+        min-width: 0;
+      }
+
+      #urlbar-input {
+        --urlbar-overflow-fade-size: 12px !important;
+        field-sizing: content;
+        width: auto !important;
+        min-width: 0;
+      }
+
+      /* The bookmark star shows up when the page is bookmarked, and while its panel is open. With
+       * the flag, it is always visible, as in Firefox. */
+      @media not -moz-pref("kalahari.star.always") {
+        #star-button-box:not([open], :has(#star-button:is([starred], [open]))) {
+          max-width: 0;
+          min-width: 0;
+          padding: 0 !important;
+          margin: 0 !important;
+          overflow: hidden;
+          opacity: 0;
+          pointer-events: none;
+        }
+      }
+    }
+
+    /* The buttons of Firefox and of extensions, for example for translations, pictures in
+     * pictures or the reader, appear whenever Firefox shows them. They have a place of their own
+     * next to the reload button, which then stays visible as well. In a narrow tab, the
+     * address comes first, and only as many of them appear as there is room for. */
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      --ct-actions-end: 48px;
+      --ct-action: 24px;
+      --ct-zoom: 44px;
+
+      .urlbar-page-action,
+      #userContext-icons {
+        box-sizing: border-box;
+        min-width: 0 !important;
+        width: var(--ct-action) !important;
+        height: 24px !important;
+        margin: 0 !important;
+        padding: 4px !important;
+      }
+
+      #userContext-label {
+        display: none;
+      }
+
+      /* It also contains the language while a translation is visible. */
+      #translations-button[translationsactive] {
+        width: auto !important;
+        max-width: calc(2 * var(--ct-action));
+      }
+
+      #urlbar-zoom-button {
+        box-sizing: border-box;
+        width: calc(var(--ct-zoom) - 4px);
+        margin: 0 2px !important;
+        padding-inline: 0 !important;
+        text-align: center;
+      }
+
+      /* Next to a short address, there is room for a single symbol. */
+      @container (max-width: 182px) {
+        #translations-button[translationsactive] {
+          width: var(--ct-action) !important;
+        }
+
+        #translations-button-locale,
+        #translations-button[translationsactive]:has(#translations-button-circle-arrows:not([hidden])) #translations-button-icon,
+        #urlbar-zoom-button {
+          display: none !important;
+        }
+      }
+
+      &:not([focused], [open]) {
+        #page-action-buttons {
+          position: absolute;
+          inset-block: 0;
+          inset-inline-end: var(--ct-actions-end);
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: end;
+          align-items: center;
+          height: 24px;
+          max-width: max(var(--ct-action), 100cqi - var(--ct-actions-end) - 90px);
+          margin-block: auto !important;
+          overflow: clip;
+        }
+
+        &:has(.urlbar-page-action:not([hidden], [disabled], #pageActionButton, #star-button-box), #userContext-icons:not([hidden]), #urlbar-zoom-button:not([hidden]), #star-button:is([starred], [open])) {
+          --ct-crowded: 1;
+        }
+
+        @media -moz-pref("kalahari.star.always") {
+          &:has(#star-button-box:not([hidden])) {
+            --ct-crowded: 1;
+          }
+        }
+
+        > .urlbar-input-container {
+          @container style(--ct-crowded: 1) {
+            --ct-actions-room: min(var(--ct-actions, 0px), max(var(--ct-action), 100cqi - var(--ct-actions-end) - 90px));
+            mask-image: none !important;
+
+            &::before {
+              flex-basis: calc(10px + var(--ct-actions-room));
+            }
+
+            &::after {
+              flex-basis: calc(26px + var(--ct-actions-room));
+              min-width: calc(26px + var(--ct-actions-room));
+            }
+          }
+        }
+      }
+
+      @media not -moz-pref("kalahari.star.always") {
+        &[focused] #star-button-box:not([open]) {
+          display: none !important;
+        }
+      }
+    }
+
+    /* Readable on every color of the bar. */
+    #urlbar-zoom-button {
+      background: color-mix(in srgb, currentColor 12%, transparent) !important;
+      color: inherit !important;
+    }
+
+    /* The width of these buttons. */
+    --ct-actions: calc(
+      (var(--ct-buttons, 0) + var(--ct-translated, 0) + var(--ct-starred, 0)) * var(--ct-action, 26px) + var(--ct-zoomed, 0) * var(--ct-zoom, 50px)
+    );
+
+    &:has(#page-action-buttons > :nth-child(1 of :is(.urlbar-page-action, #userContext-icons):not([hidden], [disabled], #pageActionButton, #star-button-box))) {
+      --ct-buttons: 1;
+    }
+
+    &:has(#page-action-buttons > :nth-child(2 of :is(.urlbar-page-action, #userContext-icons):not([hidden], [disabled], #pageActionButton, #star-button-box))) {
+      --ct-buttons: 2;
+    }
+
+    &:has(#page-action-buttons > :nth-child(3 of :is(.urlbar-page-action, #userContext-icons):not([hidden], [disabled], #pageActionButton, #star-button-box))) {
+      --ct-buttons: 3;
+    }
+
+    &:has(#page-action-buttons > :nth-child(4 of :is(.urlbar-page-action, #userContext-icons):not([hidden], [disabled], #pageActionButton, #star-button-box))) {
+      --ct-buttons: 4;
+    }
+
+    &:has(#page-action-buttons > :nth-child(5 of :is(.urlbar-page-action, #userContext-icons):not([hidden], [disabled], #pageActionButton, #star-button-box))) {
+      --ct-buttons: 5;
+    }
+
+    &:has(#page-action-buttons > :nth-child(6 of :is(.urlbar-page-action, #userContext-icons):not([hidden], [disabled], #pageActionButton, #star-button-box))) {
+      --ct-buttons: 6;
+    }
+
+    &:has(#translations-button[translationsactive]:not([hidden])) {
+      --ct-translated: 1;
+    }
+
+    &:has(#urlbar-zoom-button:not([hidden])) {
+      --ct-zoomed: 1;
+    }
+
+    &:has(#star-button:is([starred], [open])) {
+      --ct-starred: 1;
+    }
+
+    @media -moz-pref("kalahari.star.always") {
+      &:has(#star-button-box:not([hidden])) {
+        --ct-starred: 1;
+      }
+    }
+
+    /* On Firefox's own pages, the icon of the tab says enough. */
+    #identity-box.chromeUI {
+      display: none !important;
+    }
+
+    #identity-icon-box {
+      background: none !important;
+    }
+
+    /* The search engine button is a plain magnifier. It still opens the menu. */
+    .searchmode-switcher {
+      --button-background-color-muted: transparent !important;
+      --button-background-color-muted-hover: transparent !important;
+      --button-background-color-muted-active: transparent !important;
+      --button-background-color-muted-selected: transparent !important;
+      --button-padding: 0 !important;
+      --button-icon-content: url("chrome://global/skin/icons/search-glass.svg") !important;
+      --icon-size: 11px !important;
+      margin-inline: 2px -2px !important;
+      opacity: 0.65;
+    }
+
+    .searchmode-switcher-dropmarker {
+      display: none !important;
+    }
+
+    /* The suggestions panel floats below the tab. */
+    > .urlbarView:popover-open {
+      --ct-panel: min(max(anchor-size(width) + var(--ct-panel-more), var(--ct-panel-width)), 100vw - 16px);
+      position-area: none !important;
+      justify-self: auto !important;
+      inset-block: calc(anchor(end) + var(--ct-panel-gap)) auto !important;
+      inset-inline: clamp(8px, anchor(center) - var(--ct-panel) / 2, 100vw - 8px - var(--ct-panel)) auto !important;
+      width: var(--ct-panel) !important;
+      margin: 0 !important;
+
+      > .urlbarView-background {
+        inset: 0 !important;
+        clip-path: none !important;
+        border-radius: var(--ct-panel-radius) !important;
+        background: var(--ct-panel-fill) !important;
+        backdrop-filter: blur(6px) var(--ct-panel-tone);
+      }
+    }
+
+    /* In Firefox 162, the entries reach the edges of the panel. In Firefox ESR, they do not. */
+    .urlbarView > .urlbarView-results {
+      padding: 0 10px 11px !important;
+
+      > .urlbarView-row {
+        padding-block: 1px !important;
+      }
+    }
+
+    .urlbarView-row {
+      border-radius: 10px !important;
+
+      &:not([type="tip"], [type="dynamic"]) {
+        min-height: 40px !important;
+      }
+
+      &[selected] {
+        background-color: AccentColor !important;
+        color: inherit !important; /* also that of the heading above the row */
+
+        > *,
+        :is(.urlbarView-url, .urlbarView-action, .urlbarView-button) {
+          color: AccentColorText !important;
+        }
+      }
+
+      &:not([selected]) .urlbarView-url {
+        color: color-mix(in srgb, currentColor 65%, transparent) !important;
+      }
+    }
+  }
+
+  #nav-bar-customization-target > #stop-reload-button {
+    position: absolute !important;
+    position-anchor: --ct-active;
+    /* While the tab is still growing, the button waits above the window. */
+    inset-block: calc(anchor(center) - var(--ct-pill-height) / 2 + min(0px, 9999 * (anchor-size(width) + 4px - 160px))) auto;
+    inset-inline: auto calc(anchor(end) + 32px);
+    z-index: 4;
+    width: 24px;
+    height: var(--ct-pill-height);
+    padding: 0 !important;
+    align-items: center;
+    opacity: var(--ct-reload-opacity, 0);
+
+    /* Safari exchanges the two symbols at once. Firefox shows a film in between, which does not
+     * fit into this button, and only if its counter of moving tabs happens to be zero. After
+     * a load, it also turns the button off for a moment, and that must not be visible. */
+    > .toolbarbutton-1 {
+      padding: 0 !important;
+      margin: 0 !important;
+
+      > .toolbarbutton-icon {
+        width: 24px !important;
+        height: 24px !important;
+        padding: 5px !important;
+        border-radius: 99px !important;
+        fill: inherit !important;
+      }
+
+      > .toolbarbutton-animatable-box {
+        display: none !important;
+      }
+    }
+
+    &[animate] > .toolbarbutton-1 {
+      opacity: 1 !important;
+    }
+
+    /* The circle belongs to both of them, and therefore does not blink when they change. */
+    &:hover > .toolbarbutton-1:not(:active) > .toolbarbutton-icon {
+      background-color: var(--toolbarbutton-background-color-hover) !important;
+    }
+  }
+
+  /* ---- Tabs ------------------------------------------------------------- */
+
+  /* A blue wave of Firefox after a page has been loaded. */
+  .tab-loading-burst {
+    display: none !important;
+  }
+
+  /* The space around the active tab is the same on all sides. */
+  @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+    #tabbrowser-tabs .tabbrowser-tab[selected]:not([pinned]) {
+      padding-inline: var(--ct-inset) !important;
+    }
+  }
+
+  @media not -moz-pref("sidebar.verticalTabs") {
+    .tab-stack {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr); /* never wider than the tab */
+    }
+
+    /* While the address is being edited, a ring fills the space between tab and strip. */
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      .tabbrowser-tab[selected] > .tab-stack::after {
+        content: "";
+        position: absolute;
+        inset: var(--ct-inset) 0;
+        border-radius: 99px;
+        outline: var(--ct-inset) solid color-mix(in srgb, AccentColor 60%, transparent);
+        opacity: 0;
+        pointer-events: none;
+
+        #pinned-tabs-container & {
+          inset: var(--ct-inset);
+        }
+      }
+    }
+
+    .tab-label-container {
+      font-size: var(--ct-font-size);
+    }
+
+    .tab-background {
+      border: none !important;
+      outline-color: transparent !important;
+      background: none !important;
+
+      .tabbrowser-tab:not([selected]):hover > .tab-stack > & {
+        background: var(--ct-hover) !important;
+      }
+
+      .tabbrowser-tab[multiselected]:not([selected]) > .tab-stack > & {
+        background: color-mix(in srgb, AccentColor 30%, transparent) !important;
+      }
+
+      .tabbrowser-tab[selected] > .tab-stack > & {
+        background:
+          linear-gradient(var(--ct-active-shade, transparent), var(--ct-active-shade, transparent)),
+          linear-gradient(var(--ct-active), var(--ct-active)) !important;
+        backdrop-filter: var(--ct-active-lift);
+        box-shadow: var(--ct-glass) !important;
+      }
+
+      /* Opaque where other tabs pass underneath: while scrolling or dragging. */
+      :is([overflowing], [movingtab] *) > .tabbrowser-tab[selected] > .tab-stack > &,
+      .tabbrowser-tab[selected][tabdrop-samewindow] > .tab-stack > & {
+        --ct-below: light-dark(transparent, var(--ct-well));
+        backdrop-filter: none;
+        background:
+          linear-gradient(var(--ct-active-shade, transparent), var(--ct-active-shade, transparent)),
+          linear-gradient(var(--ct-active), var(--ct-active)),
+          linear-gradient(var(--ct-below), var(--ct-below)),
+          linear-gradient(var(--ct-bar, var(--ct-frame)), var(--ct-bar, var(--ct-frame))) !important;
+      }
+    }
+
+    /* While a page loads, a line runs along the lower edge of the active tab. At the end, it
+     * disappears at once. */
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      .tabbrowser-tab[selected] .tab-background {
+        position: relative;
+        overflow: clip;
+
+        &::after {
+          content: "";
+          position: absolute;
+          inset-block-end: 0;
+          inset-inline-start: 0;
+          width: 100%;
+          height: 2px;
+          background: AccentColor;
+          opacity: 0;
+        }
+
+        .tabbrowser-tab[busy] &::after {
+          width: 12%;
+          opacity: 0.8;
+        }
+
+        .tabbrowser-tab[busy][progress] &::after {
+          width: 88%;
+          transition: width 8s cubic-bezier(0.1, 0.8, 0.3, 1);
+        }
+      }
+    }
+
+    /* Pinned tabs are circles in front of the strip, with a line in between. The
+     * active one is a pill like any other, in its own piece of strip. */
+    #pinned-tabs-container {
+      --tab-margin-block: 0px !important;
+
+      &:has(.tabbrowser-tab) {
+        padding-inline-end: 2px !important;
+        background: linear-gradient(var(--ct-separator), var(--ct-separator)) right 1px center / 2px 24px no-repeat;
+
+        &:-moz-locale-dir(rtl) {
+          background-position: left 1px center;
+        }
+      }
+
+      .tabbrowser-tab {
+        padding-inline: 0 2px !important;
+
+        &:not([selected]) {
+          --tab-min-height: var(--ct-strip-height) !important;
+          min-width: calc(var(--ct-strip-height) + 2px) !important;
+
+          .tab-background {
+            background: var(--ct-well) !important;
+          }
+
+          .tab-content {
+            justify-content: center;
+            padding-inline: 0 !important;
+          }
+
+          .tab-icon-stack {
+            margin-inline: 0 !important;
+          }
+
+          .tab-label-container {
+            display: none !important;
+          }
+        }
+
+        &[selected] > .tab-stack {
+          border-radius: 99px;
+          background: var(--ct-well);
+
+          > .tab-background {
+            margin: var(--ct-inset) !important;
+          }
+
+          > .tab-content {
+            justify-content: start;
+            padding-inline: 8px !important;
+          }
+        }
+      }
+    }
+
+    /* A split view grows with its active tab. */
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      tab-split-view-wrapper[hasactivetab] {
+        grid-template-columns: auto minmax(var(--ct-tab-min-width), 1fr) !important;
+        min-width: calc(var(--ct-active-width) + 2 * var(--ct-tab-min-width)) !important;
+        max-width: none !important;
+        background: none !important;
+
+        &:has(> .tabbrowser-tab[selected]:last-of-type) {
+          grid-template-columns: minmax(var(--ct-tab-min-width), 1fr) auto !important;
+        }
+      }
+    }
+
+    /* Hairlines between neighboring inactive tabs. They always exist, visible or not. If one
+     * disappeared, Firefox would set up its tab again, and a title that fits by then would
+     * keep fading out. */
+    .tabbrowser-tab > .tab-stack::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: -2px;
+      inset-block: 5px;
+      width: 1px;
+      background: var(--ct-separator);
+      visibility: hidden;
+    }
+
+    .tabbrowser-tab:not([pinned], [selected], :hover) + .tabbrowser-tab:not([pinned], [selected], :hover) > .tab-stack::before {
+      visibility: visible;
+    }
+
+    /* Favicon and title are centered as a group. */
+    .tabbrowser-tab:not([selected], [pinned]) {
+      > .tab-stack {
+        container: ct-tab / inline-size;
+
+        > .tab-content {
+          justify-content: center;
+          padding-inline: clamp(0px, 50% - 8px, 26px) !important; /* a narrow tab only shows its icon */
+        }
+      }
+
+      .tab-label-container {
+        max-width: max-content; /* its flex="1" cannot be overridden */
+        min-width: 0;
+        opacity: 0.9 !important;
+        mask-image: none !important;
+      }
+
+      .tab-label {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .tab-icon-image {
+        opacity: 1 !important;
+      }
+    }
+
+    /* The close button is on the left and shows up on hover. */
+    .tab-close-button {
+      list-style-image: url("chrome://global/skin/icons/close-fill.svg") !important;
+      position: absolute;
+      inset-inline-start: 5.5px;
+      inset-block: 0;
+      margin: auto 0 !important;
+      width: 20px !important;
+      height: 20px !important;
+      padding: 4px !important;
+      border-radius: 99px !important;
+
+      .tabbrowser-tab:is(:not([pinned]), [selected]) & {
+        display: flex !important;
+      }
+
+      .tabbrowser-tab:not(:hover) & {
+        opacity: 0;
+      }
+
+      @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+        #navigator-toolbox:is(:has(#urlbar:hover), :has(#stop-reload-button:hover)) .tabbrowser-tab[selected] & {
+          opacity: 1;
+        }
+      }
+    }
+
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      .tabbrowser-tab[selected]:not([pinned]) .tab-content {
+        padding-inline-start: 28px !important;
+      }
+    }
+
+    /* A long title begins after the place of the close button and ends shortly before the tab
+     * does. A short one is still in the middle. */
+    @container ct-tab (min-width: 110.1px) {
+      .tabbrowser-tab:not([selected], [pinned]) > .tab-stack > .tab-content {
+        display: grid;
+        grid-template-columns: minmax(19px, 1fr) auto auto minmax(0, max-content) minmax(0, 1fr);
+        align-items: center;
+        padding-inline: 8px !important;
+
+        > .tab-icon-stack {
+          grid-column: 2;
+        }
+
+        /* The sound button is at the end, 14px away from the edge of the tab. */
+        > .tab-audio-button {
+          position: absolute;
+          inset-block: 0;
+          inset-inline-end: -2px;
+          margin-block: auto !important;
+          --button-size-icon-small: 24px !important;
+          --button-min-height-small: 24px !important;
+        }
+
+        &:has(> .tab-audio-button:is([soundplaying], [muted], [activemedia-blocked])) {
+          grid-template-columns: minmax(19px, 1fr) auto auto minmax(0, max-content) minmax(19px, 1fr);
+        }
+
+        > .tab-label-container {
+          grid-column: 4;
+        }
+      }
+    }
+
+    /* On narrower tabs, it takes the place of the favicon. */
+    @container ct-tab (max-width: 110px) {
+      .tab-content {
+        padding-inline: 8px !important;
+      }
+
+      .tabbrowser-tab:hover .tab-icon-stack {
+        opacity: 0;
+      }
+    }
+
+    /* Too narrow for a title. A tab without an icon keeps it. */
+    @container ct-tab (max-width: 104px) {
+      .tab-content:has(.tab-icon-image[src]) .tab-label-container {
+        display: none !important;
+      }
+
+      .tab-content:has(.tab-icon-image[src]) .tab-icon-stack {
+        margin-inline: 0 !important;
+      }
+    }
+
+    /* Favicon only. Too small for a close button that is easy to miss. */
+    @container ct-tab (max-width: 64px) {
+      .tab-content {
+        padding-inline: 0 !important;
+      }
+
+      .tab-label-container,
+      .tab-close-button {
+        display: none !important;
+      }
+
+      .tab-icon-stack {
+        margin-inline: 0 !important;
+        opacity: 1 !important;
+      }
+    }
+  }
+
+  /* ---- Toolbar buttons -------------------------------------------------- */
+
+  /* The icon has an oval around it, which shows up below the pointer. */
+  :is(#nav-bar, #TabsToolbar) .toolbarbutton-1:not(#reload-button, #stop-button) {
+    --ct-icon-size: 18px;
+    width: 36px;
+    padding-inline: 3px !important;
+
+    > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+      box-sizing: border-box !important;
+      width: 30px !important;
+      height: 28px !important;
+      padding: calc((28px - var(--ct-icon-size)) / 2) calc((30px - var(--ct-icon-size)) / 2) !important;
+      border-radius: 50% !important;
+    }
+
+    > .toolbarbutton-badge-stack > .toolbarbutton-icon {
+      width: var(--ct-icon-size) !important;
+      height: var(--ct-icon-size) !important;
+    }
+
+    /* The pictures of extensions stay sharp only in this size. */
+    &.webextension-browser-action,
+    .webextension-browser-action > & {
+      --ct-icon-size: 16px;
+    }
+  }
+
+  /* Before the strip: one round glass button each. It reacts as a whole: darker below
+   * the pointer, and a little larger as long as it is pressed. */
+  #nav-bar-customization-target > :is(toolbarbutton, toolbaritem):has(~ #urlbar-container):not(#stop-reload-button, #vertical-spacer),
+  #TabsToolbar-customization-target > :is(toolbarbutton, toolbaritem):has(~ #tabbrowser-tabs) {
+    --toolbarbutton-background-color-hover: transparent !important;
+    --toolbarbutton-background-color-active: transparent !important;
+    align-self: center;
+    height: var(--ct-strip-height);
+    margin-inline: var(--ct-first, 4px) 4px !important; /* the script knows a wide column */
+    background: var(--ct-button) !important;
+    border-radius: 99px !important;
+    box-shadow: var(--ct-glass) !important;
+    transition: scale 100ms;
+
+    &:is(:hover:not(:active), [open], :has([open])) {
+      background: linear-gradient(var(--ct-button-hover), var(--ct-button-hover)), var(--ct-button) !important;
+    }
+
+    &:hover:active {
+      scale: 1.08;
+      transition: none;
+    }
+  }
+
+  /* Back and forward exist only when there is somewhere to go. */
+  #back-button[disabled],
+  #forward-button[disabled] {
+    display: none !important;
+  }
+
+  /* Together, they share one capsule, and only the icon below the pointer reacts. The same
+   * applies to extensions next to each other. */
+  #nav-bar-customization-target:has(> #back-button:not([disabled]) + #forward-button:not([disabled])) > :is(#back-button, #forward-button),
+  #nav-bar-customization-target > .unified-extensions-item:has(~ #urlbar-container):is(:has(+ .unified-extensions-item), .unified-extensions-item + *) {
+    --toolbarbutton-background-color-hover: var(--ct-button-hover) !important;
+    --toolbarbutton-background-color-active: var(--ct-button-press) !important;
+    --ct-cut-start: -4px;
+    --ct-cut-end: -4px;
+    background: var(--ct-button) !important;
+    scale: none !important;
+    clip-path: inset(-4px var(--ct-cut-end) -4px var(--ct-cut-start));
+
+    &:-moz-locale-dir(rtl) {
+      clip-path: inset(-4px var(--ct-cut-start) -4px var(--ct-cut-end));
+    }
+
+    &:is(#back-button, :has(+ .unified-extensions-item)) {
+      --ct-cut-end: 0;
+      margin-inline-end: 0 !important;
+      border-start-end-radius: 0 !important;
+      border-end-end-radius: 0 !important;
+    }
+
+    &:is(#forward-button, .unified-extensions-item + *) {
+      --ct-cut-start: 0;
+      margin-inline-start: 0 !important;
+      border-start-start-radius: 0 !important;
+      border-end-start-radius: 0 !important;
+    }
+
+    &#forward-button {
+      background: linear-gradient(var(--ct-separator), var(--ct-separator)) left / 1px 20px no-repeat, var(--ct-button) !important;
+
+      &:-moz-locale-dir(rtl) {
+        background-position: right, 0 0 !important;
+      }
+    }
+  }
+
+  /* After the strip: one glass capsule for all buttons. */
+  #PanelUI-button {
+    anchor-name: --ct-menu;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #nav-bar::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: calc(anchor(--ct-slot center) - var(--ct-strip-height) / 2) auto;
+    inset-inline: calc(anchor(--ct-tabs end) + var(--ct-strip-gap)) anchor(--ct-menu end);
+    height: var(--ct-strip-height);
+    background: var(--ct-button);
+    border-radius: 99px;
+    box-shadow: var(--ct-glass);
+  }
+
+  #back-button {
+    list-style-image: url("chrome://global/skin/icons/arrow-left.svg") !important;
+  }
+
+  #forward-button {
+    list-style-image: url("chrome://global/skin/icons/arrow-right.svg") !important;
+  }
+
+  #alltabs-button {
+    list-style-image: url("chrome://global/skin/icons/edit-copy.svg") !important;
+  }
+
+  /* ---- Separate layout -------------------------------------------------- */
+
+  /* The address has a field of its own in the first row, and the tabs are below. */
+  @media -moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate") {
+    /* The suggestions panel is wider here. */
+    --ct-panel-width: 0px;
+    --ct-panel-more: 163px;
+    --ct-panel-radius: 16px;
+    --ct-panel-lift: 0px;
+    --ct-panel-padding: 8px 10px;
+
+    #navigator-toolbox {
+      --ct-start: 32px;
+      --ct-end: 32px;
+      --ct-reload-opacity: 1;
+
+      /* From the edges of the window. The field is in the middle as long as there is space, then
+       * makes way for the buttons, and only becomes smaller if both sides are occupied. */
+      --ct-middle: anchor(--ct-page center, 50vw);
+      --ct-field: min(var(--ct-field-width), anchor-size(--ct-slot width) - 8px);
+      --ct-field-start: clamp(anchor(--ct-slot start) + 4px, var(--ct-middle) - var(--ct-field) / 2, anchor(--ct-slot end) - 4px - var(--ct-field));
+      --ct-field-end: clamp(anchor(--ct-slot end) + 4px, var(--ct-middle) - var(--ct-field) / 2, anchor(--ct-slot start) - 4px - var(--ct-field));
+
+      /* While you type, a small icon is in front of the address, and the reload button stays. */
+      &:where(:has(#urlbar[focused])) {
+        --ct-start: 29.5px;
+      }
+
+      &:where(:has(#urlbar[focused][searchmode])) {
+        --ct-start: 8px;
+      }
+
+      > #nav-bar {
+        order: 1;
+      }
+
+      > #TabsToolbar {
+        order: 2;
+      }
+
+      > #PersonalToolbar {
+        order: 3;
+      }
+
+      > #notifications-toolbar {
+        order: 4;
+      }
+    }
+
+    #urlbar {
+      anchor-name: --ct-active; /* for the suggestions */
+      position-anchor: --ct-slot;
+      inset-block: calc(anchor(center) - var(--ct-strip-height) / 2) auto !important;
+      inset-inline: var(--ct-field-start) var(--ct-field-end) !important;
+      --ct-field-height: var(--ct-strip-height);
+      box-sizing: border-box !important;
+      height: var(--ct-field-height) !important;
+      padding: var(--ct-inset) var(--ct-end) var(--ct-inset) var(--ct-start) !important;
+      background: var(--ct-button) !important;
+      border-radius: 99px !important;
+      box-shadow: var(--ct-glass) !important;
+
+      &:-moz-locale-dir(rtl) {
+        padding: var(--ct-inset) var(--ct-start) var(--ct-inset) var(--ct-end) !important;
+      }
+
+      &[focused] {
+        outline: var(--ct-inset) solid color-mix(in srgb, AccentColor 60%, transparent);
+
+        @media not -moz-pref("kalahari.star.always") {
+          #star-button-box {
+            display: none !important;
+          }
+        }
+      }
+
+      > .urlbarView:popover-open {
+        position-anchor: --ct-active !important;
+      }
+
+      &:not([focused], [open]) {
+        #identity-box,
+        .urlbar-input-box {
+          margin-inline: 0 !important;
+        }
+
+        .urlbar-input {
+          text-align: center !important;
+        }
+      }
+
+      /* All suggestions have the same height, and so do the headings between them. */
+      .urlbarView-body-inner {
+        margin-inline: 0 !important;
+        width: 100% !important;
+      }
+
+      .urlbarView .urlbarView-results {
+        padding: 0 !important;
+      }
+
+      > .urlbarView:popover-open {
+        padding: 8px 10px !important;
+      }
+
+      .urlbarView-row:not([type="tip"], [type="dynamic"]) {
+        box-sizing: border-box !important;
+        min-height: 40px !important;
+        height: 40px;
+
+        &[label]:not([hide-row-label]) {
+          margin-block-start: 36px !important;
+
+          &::before {
+            inset-block-start: -25px !important;
+            margin-block: 0 !important;
+          }
+        }
+      }
+
+      &[focused]:not([searchmode]) {
+        :is(#trust-icon-container, .trust-icon-container, #identity-box, #searchmode-switcher, .searchmode-switcher) {
+          display: none !important;
+        }
+
+        .urlbar-input-box {
+          margin-inline-start: 0 !important;
+        }
+
+        > .urlbar-input-container {
+          overflow: visible !important;
+          padding-inline: 0 !important;
+          border-inline-width: 0 !important;
+
+          &::before {
+            content: "" !important;
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: calc(10px - var(--ct-start));
+            width: 15px;
+            margin-block: auto;
+            background: url("chrome://global/skin/icons/search-glass.svg") center / 13px no-repeat;
+            -moz-context-properties: fill;
+            fill: currentColor;
+            opacity: 0.65;
+          }
+        }
+
+        &[pageproxystate="valid"] > .urlbar-input-container::before {
+          background: url("chrome://global/skin/icons/defaultFavicon.svg") center / 15px no-repeat;
+        }
+      }
+
+      /* The shield is at the start of the field, and the reload button at its end. Both are
+       * beside the address, which has to end in front of them by itself. */
+      &:not([focused], [open]) > .urlbar-input-container {
+        column-gap: 0 !important;
+        overflow: visible !important;
+        min-width: 0 !important;
+        mask-image: none !important;
+
+        &::before,
+        &::after {
+          flex: 1 99999999 0 !important;
+          min-width: 0 !important;
+          margin: 0 !important;
+        }
+
+        > :is(#trust-icon-container, .trust-icon-container) {
+          position: absolute;
+          inset-block: 0;
+          inset-inline-start: calc(6px - var(--ct-start));
+          margin-block: auto;
+        }
+      }
+    }
+
+    #nav-bar-customization-target > #stop-reload-button {
+      position-anchor: --ct-slot;
+      inset-block: calc(anchor(center) - var(--ct-pill-height) / 2) auto;
+      /* At the end of the field. In Firefox ESR, only the script knows the middle of the page. */
+      inset-inline: auto
+        calc(
+          6px +
+            clamp(
+              anchor(--ct-slot end) + 4px,
+              var(--ct-rest, var(--ct-middle)) - var(--ct-field) / 2,
+              anchor(--ct-slot start) - 4px - var(--ct-field)
+            )
+        );
+    }
+
+    /* The buttons beside the tabs move up into the first row, which reserves space for them
+     * at its start and in front of its own buttons. */
+    #navigator-toolbox {
+      --ct-before: 0;
+      --ct-after: 0;
+
+      &:has(#TabsToolbar-customization-target > :nth-child(1 of :is(toolbarbutton, toolbaritem):not([hidden], #tabbrowser-tabs ~ *))) {
+        --ct-before: 1;
+      }
+
+      &:has(#TabsToolbar-customization-target > :nth-child(2 of :is(toolbarbutton, toolbaritem):not([hidden], #tabbrowser-tabs ~ *))) {
+        --ct-before: 2;
+      }
+
+      &:has(#TabsToolbar-customization-target > :nth-child(3 of :is(toolbarbutton, toolbaritem):not([hidden], #tabbrowser-tabs ~ *))) {
+        --ct-before: 3;
+      }
+
+      &:has(#TabsToolbar-customization-target > :nth-child(1 of #tabbrowser-tabs ~ :is(toolbarbutton, toolbaritem):not([hidden]))) {
+        --ct-after: 1;
+      }
+
+      &:has(#TabsToolbar-customization-target > :nth-child(2 of #tabbrowser-tabs ~ :is(toolbarbutton, toolbaritem):not([hidden]))) {
+        --ct-after: 2;
+      }
+
+      &:has(#TabsToolbar-customization-target > :nth-child(3 of #tabbrowser-tabs ~ :is(toolbarbutton, toolbaritem):not([hidden]))) {
+        --ct-after: 3;
+      }
+
+      &:has(#TabsToolbar-customization-target > :nth-child(4 of #tabbrowser-tabs ~ :is(toolbarbutton, toolbaritem):not([hidden]))) {
+        --ct-after: 4;
+      }
+    }
+
+    #nav-bar-customization-target {
+      anchor-name: --ct-row;
+      margin-inline-start: calc(44px * var(--ct-before)) !important;
+    }
+
+    #urlbar-container {
+      min-width: calc(326px - 44px * var(--ct-before) - 36px * var(--ct-after)) !important;
+      margin-inline-end: calc(4px + 36px * var(--ct-after)) !important;
+    }
+
+    #TabsToolbar-customization-target > :is(toolbarbutton, toolbaritem) {
+      position: absolute !important;
+      position-anchor: --ct-row;
+      inset-block: calc(anchor(--ct-slot center) - 18px) auto;
+      inset-inline: calc(anchor(start) - 44px * (var(--ct-before) - var(--ct-place) + 1)) auto;
+      height: 36px !important;
+      margin-block: 0 !important;
+
+      &:nth-child(1 of :is(toolbarbutton, toolbaritem):not([hidden], #tabbrowser-tabs ~ *)) {
+        --ct-place: 1;
+      }
+
+      &:nth-child(2 of :is(toolbarbutton, toolbaritem):not([hidden], #tabbrowser-tabs ~ *)) {
+        --ct-place: 2;
+      }
+
+      &:nth-child(3 of :is(toolbarbutton, toolbaritem):not([hidden], #tabbrowser-tabs ~ *)) {
+        --ct-place: 3;
+      }
+    }
+
+    #TabsToolbar-customization-target > #tabbrowser-tabs ~ :is(toolbarbutton, toolbaritem) {
+      position-anchor: --ct-slot;
+      inset-inline: auto calc(anchor(end) - 4px - 36px * var(--ct-place));
+
+      &:nth-child(1 of #tabbrowser-tabs ~ :is(toolbarbutton, toolbaritem):not([hidden])) {
+        --ct-place: 1;
+      }
+
+      &:nth-child(2 of #tabbrowser-tabs ~ :is(toolbarbutton, toolbaritem):not([hidden])) {
+        --ct-place: 2;
+      }
+
+      &:nth-child(3 of #tabbrowser-tabs ~ :is(toolbarbutton, toolbaritem):not([hidden])) {
+        --ct-place: 3;
+      }
+
+      &:nth-child(4 of #tabbrowser-tabs ~ :is(toolbarbutton, toolbaritem):not([hidden])) {
+        --ct-place: 4;
+      }
+    }
+
+    #nav-bar::before {
+      inset-inline: calc(anchor(--ct-slot end) + 4px) anchor(--ct-menu end);
+    }
+
+  }
+
+  /* The second row. All tabs share its width, and the active one is not wider. */
+  @media -moz-pref("kalahari.layout", "separate") {
+    @media not -moz-pref("sidebar.verticalTabs") {
+      #TabsToolbar {
+        --ct-inset: 2px;
+        --tab-margin-block: var(--ct-inset) !important;
+        --ct-strip-height: var(--ct-tabs-height);
+        --ct-pill-height: calc(var(--ct-tabs-height) - 2 * var(--ct-inset));
+        --tab-min-height: var(--ct-pill-height) !important;
+        /* Firefox fixes the "flex" of this row, so that these two decide about its height. */
+        --ct-tabs-row: calc(var(--ct-tabs-height) + var(--ct-tabs-gap));
+        min-height: var(--ct-tabs-row) !important;
+        max-height: var(--ct-tabs-row) !important;
+        align-items: start !important;
+
+        .toolbar-items,
+        #TabsToolbar-customization-target,
+        #tabbrowser-tabs {
+          height: var(--ct-tabs-height) !important;
+          min-height: 0 !important;
+        }
+      }
+
+      /* A single tab needs no strip. */
+      #navigator-toolbox:not(:has(.tabbrowser-tab:nth-child(2 of .tabbrowser-tab:is([selected], [ct-away], [fadein]:not([hidden]))))) {
+        #TabsToolbar {
+          --ct-tabs-row: 0px;
+        }
+
+        #tabbrowser-tabs {
+          visibility: hidden !important;
+        }
+      }
+
+      /* A pinned tab fills the whole height of the row. */
+      #pinned-tabs-container {
+        &:has(.tabbrowser-tab) {
+          padding-inline-end: 2px !important;
+        }
+
+        .tabbrowser-tab:not([selected]) .tab-background {
+          margin-block: 0 !important;
+        }
+      }
+
+      /* The tabs almost touch each other, and the first and the last one the ends of the strip. */
+      #tabbrowser-arrowscrollbox {
+        padding-inline: 1px !important;
+
+        .tabbrowser-tab {
+          padding-inline: 0.5px !important;
+        }
+      }
+
+      /* The word "Private" is in front of the buttons if there is no button of the sidebar. */
+      &[privatebrowsingmode="temporary"]:not(:has(#nav-bar-customization-target > #sidebar-button ~ #urlbar-container)) {
+        #nav-bar-customization-target {
+          margin-inline-start: calc(76px + 44px * var(--ct-before)) !important;
+        }
+
+        :is(.private-browsing-indicator-with-label, #private-browsing-indicator-button, .private-browsing-indicator-button) {
+          position: absolute;
+          position-anchor: --ct-row;
+          inset-block: calc(anchor(--ct-slot center) - 18px) auto;
+          inset-inline: calc(anchor(start) - 72px - 44px * var(--ct-before)) auto;
+          height: 36px !important;
+          margin: 0 !important;
+        }
+      }
+
+      #tabbrowser-tabs {
+        --ct-active-width: var(--ct-tabs-active-width);
+        --ct-tab-min-width: var(--ct-tabs-min-width);
+        margin-inline: 8px !important;
+      }
+
+      .tabbrowser-tab[selected]:not([pinned]) {
+        > .tab-stack {
+          container: ct-tab / inline-size;
+
+          > .tab-content {
+            justify-content: center;
+            padding-inline: clamp(0px, 50% - 8px, 26px) !important; /* a narrow tab only shows its icon */
+          }
+        }
+
+        .tab-label-container {
+          max-width: max-content;
+          min-width: 0;
+        }
+      }
+    }
+  }
+
+  /* ---- Vertical layout -------------------------------------------------- */
+
+  /* The tabs are in the sidebar of Firefox. The narrow column begins below the bar, and the
+   * wide one reaches up to the upper edge of the window. */
+  @media -moz-pref("sidebar.verticalTabs") {
+    --tab-border-radius: 99px !important;
+    --tab-box-shadow-selected: none !important;
+    --tab-min-height: var(--ct-column-tab) !important;
+    /* Firefox ESR has other names for some of these measures. */
+    --tab-margin-block: 0px !important;
+    --tab-block-margin: 0px !important;
+    --tab-margin-inline-inner: var(--ct-column-gap) !important;
+    --tab-inner-inline-margin: var(--ct-column-gap) !important;
+
+    /* The address field is in the middle above the page. It can only see the page if both of
+     * them are placed in the window, and not in the toolbox. */
+    #tabbrowser-tabbox {
+      anchor-name: --ct-page;
+    }
+
+    #navigator-toolbox {
+      position: static !important;
+
+      /* The part of the wide column in the row of the bar. The script knows its width and
+       * moves the buttons after the one of the sidebar to its other side. */
+      :root:has(#sidebar-container[sidebar-launcher-expanded]) &::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset-block: 0 auto;
+        inset-inline: var(--ct-side, anchor(--ct-column start, 0px)) auto;
+        box-sizing: border-box;
+        height: 52px;
+        width: calc(var(--ct-column, anchor-size(--ct-column width)) + 1px);
+        color-scheme: var(--ct-scheme, light dark);
+        background: var(--ct-column-color);
+        border-inline-end: 1px solid var(--ct-column-line);
+      }
+    }
+
+    /* The bookmarks are at the edge of the window, reach its upper edge as well, and push the
+     * column aside. */
+    #sidebar-box:not([sidebar-positionend]) {
+      order: -2 !important;
+    }
+
+    #sidebar-splitter:not(#sidebar-box[sidebar-positionend] + *) {
+      order: -1 !important;
+    }
+
+    #sidebar-box[sidebar-positionend] {
+      order: 1001 !important;
+
+      & + #sidebar-splitter {
+        order: 1000 !important;
+      }
+    }
+
+    #sidebar-box {
+      anchor-name: --ct-side;
+      padding: 0 !important;
+      background: var(--ct-side-color) !important;
+      color-scheme: light dark;
+
+      /* until somebody has changed the width */
+      &:not([style^="width:"], [style*=" width:"]) {
+        width: 240px !important;
+      }
+
+      #sidebar {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+        background: none !important;
+      }
+    }
+
+    #sidebar-splitter {
+      width: 8px !important;
+      min-width: 8px !important;
+      margin: 0 -4px !important;
+      border: none !important;
+      background: none !important;
+    }
+
+    &:has(#sidebar-box:not([hidden], [sidebar-positionend])) #navigator-toolbox::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block: 0 auto;
+      inset-inline: 0 auto;
+      height: 52px;
+      width: var(--ct-side, anchor-size(--ct-side width));
+      color-scheme: var(--ct-scheme, light dark);
+      background: var(--ct-side-color);
+    }
+
+    &:has(#sidebar-box:not([hidden], [sidebar-positionend])) #browser::before {
+      inset-inline-start: anchor(--ct-side end);
+    }
+
+    &:has(#sidebar-container[sidebar-launcher-expanded]) #browser::before {
+      inset-inline-start: anchor(--ct-column end);
+    }
+
+    &:has(#sidebar-container[sidebar-launcher-expanded], #sidebar-box:not([hidden], [sidebar-positionend])) {
+      #sidebar-button {
+        --ct-button: var(--ct-column-active);
+        --ct-button-hover: var(--ct-column-hover);
+        --ct-button-press: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.12));
+        color-scheme: var(--ct-scheme, light dark) !important;
+        color: var(--ct-text) !important;
+      }
+    }
+
+    #sidebar-container {
+      anchor-name: --ct-column;
+      --tab-selected-bgcolor: var(--ct-column-active) !important;
+      --tab-selected-textcolor: currentColor !important;
+      --tab-text-color: currentColor !important;
+      --tab-text-color-hover: currentColor !important;
+      --tab-text-color-selected: currentColor !important;
+      --tab-hover-background-color: var(--ct-column-hover) !important;
+      --tab-background-color-hover: var(--ct-column-hover) !important;
+      --toolbarbutton-icon-fill: var(--ct-symbol) !important;
+      --toolbar-text-color: currentColor !important;
+      --ct-text: light-dark(rgb(0 0 0 / 0.85), rgb(255 255 255 / 0.85));
+      background: var(--ct-column-color) !important;
+      color: var(--ct-text) !important;
+    }
+
+    #sidebar-container {
+      /* During its own animations, Firefox sets other widths. */
+      &:not([sidebar-ongoing-animations]) {
+        min-width: calc(var(--ct-column-tab) + 2 * var(--ct-column-gap)) !important;
+        max-width: var(--ct-column-max) !important;
+      }
+
+      :root:not([sidebar-launcher-drag-active]) &[sidebar-launcher-expanded]:not([sidebar-ongoing-animations]) {
+        min-width: var(--ct-column-min) !important;
+      }
+    }
+
+    /* Between the column and the page, there is a line of one pixel. Its element is wider, so
+     * that it is easy to take hold of. */
+    #sidebar-launcher-splitter {
+      position: relative;
+      z-index: 3;
+      box-sizing: border-box !important;
+      width: 9px !important;
+      min-width: 9px !important;
+      margin: 0 -4px !important;
+      border: none !important;
+      opacity: 1 !important;
+      background: linear-gradient(var(--ct-column-line)) center / 1px 100% no-repeat !important;
+    }
+
+    #tabbrowser-tabs {
+      gap: 0 !important;
+
+      .tabbrowser-tab {
+        --tab-padding-block-start: 0px !important;
+        --tab-padding-block-end: 1px !important;
+        padding-block: 0 1px !important;
+
+        &:not([pinned]):nth-child(1 of :not([hidden])) {
+          --tab-padding-block-start: var(--ct-column-gap) !important;
+          padding-block-start: var(--ct-column-gap) !important;
+        }
+
+        /* The active tab stays visible while the others scroll. */
+        &[selected]:not([pinned]) {
+          position: sticky !important;
+          inset-block: var(--ct-column-gap) calc(var(--ct-column-gap) - 1px) !important;
+          z-index: 2 !important;
+
+          &:nth-child(1 of :not([hidden])) {
+            inset-block-start: 0 !important;
+          }
+        }
+      }
+
+      /* Pinned tabs are normal rows at the top, with a line below them. */
+      > #pinned-tabs-container {
+        --tab-height-with-margin-padding: calc(var(--ct-column-tab) + 1px) !important;
+        --tab-pinned-container-margin-inline-expanded: 0px !important;
+        --tab-container-margin-inline-pinned-expanded: 0px !important;
+        padding-block-start: var(--ct-column-gap) !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 50% !important;
+        flex: 0 0 auto !important;
+
+        .tabbrowser-tab {
+          width: auto !important;
+          grid-column: 1 / -1 !important;
+        }
+
+        .tab-background {
+          width: auto !important;
+          margin-inline: var(--ct-column-gap) !important;
+        }
+
+        .tab-content {
+          justify-content: start !important;
+        }
+      }
+
+      &[expanded] > #pinned-tabs-container .tab-label-container {
+        display: flex !important;
+        width: auto !important;
+      }
+
+      > #vertical-pinned-tabs-splitter {
+        pointer-events: none;
+        min-height: 1px !important;
+        height: 1px !important;
+        margin: calc(var(--ct-column-gap) - 1px) var(--ct-column-gap) 0 !important;
+        border: none !important;
+        background: var(--ct-column-line) !important;
+
+        #tabbrowser-tabs:not(:has(> #pinned-tabs-container > .tabbrowser-tab)) > & {
+          display: none !important;
+        }
+      }
+
+      /* The capsule of the active tab appears at once, and the last one fades away. A new tab
+       * grows in its place. */
+      .tab-background {
+        transition: background-color 105ms, box-shadow 105ms, scale 125ms, opacity 125ms !important;
+
+        .tabbrowser-tab:is([selected], :hover) > .tab-stack > & {
+          transition: scale 125ms, opacity 125ms !important;
+        }
+
+        @starting-style {
+          scale: 0.6;
+          opacity: 0;
+        }
+      }
+
+      .tab-content {
+        padding-inline: calc(var(--ct-column-gap) + (var(--ct-column-tab) - var(--ct-column-icon)) / 2) !important;
+      }
+
+      :is(.tab-icon-stack, .tab-throbber, .tab-icon-pending, .tab-icon-image) {
+        box-sizing: border-box !important;
+        width: var(--ct-column-icon) !important;
+        height: var(--ct-column-icon) !important;
+        margin-inline-end: 0 !important;
+      }
+
+      /* The icon itself is a little smaller than its place. */
+      :is(.tab-throbber, .tab-icon-pending, .tab-icon-image) {
+        padding: 1px !important;
+      }
+
+      &[expanded] {
+        .tab-content {
+          padding-inline: calc(var(--ct-column-gap) + 9px) calc(var(--ct-column-gap) + 7px) !important;
+        }
+
+        .tab-icon-stack {
+          margin-inline-end: 6px !important;
+        }
+
+        .tab-close-button {
+          box-sizing: border-box !important;
+          width: var(--ct-column-icon) !important;
+          height: var(--ct-column-icon) !important;
+          margin: 0 !important;
+          padding: 3px !important;
+          border: none !important;
+          list-style-image: none !important;
+          --button-icon-content: none !important;
+          /* A disc with the colors that macOS uses for text, from which the cross is cut out. */
+          background: light-dark(rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.55)) !important;
+          border-radius: 99px !important;
+          mask:
+            url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><path d='M5.3 5.3l5.4 5.4m0-5.4l-5.4 5.4' stroke='black' stroke-width='1.5' stroke-linecap='round'/></svg>") center / 16px no-repeat exclude,
+            radial-gradient(circle closest-side, #000 calc(8px - 0.5px), transparent calc(8px + 0.5px));
+
+          &:hover {
+            background: light-dark(rgb(0 0 0 / 0.85), rgb(255 255 255 / 0.85)) !important;
+          }
+        }
+      }
+
+      /* The narrow column has no space for a close button. */
+      &:not([expanded]) .tab-close-button {
+        display: none !important;
+      }
+    }
+
+    /* The toolbar already has a button for a new tab. */
+    :is(#tabs-newtab-button, #vertical-tabs-newtab-button) {
+      display: none !important;
+    }
+
+    #sidebar-container {
+      .tab-background {
+        border: none !important;
+        outline: none !important;
+        background: transparent !important;
+      }
+
+      .tabbrowser-tab[selected] .tab-background {
+        background: var(--ct-column-active) !important;
+        backdrop-filter: blur(8px); /* for the tabs that scroll below */
+        box-shadow: var(--ct-glass) !important;
+      }
+
+      .tabbrowser-tab:not([selected]):hover .tab-background {
+        background: var(--ct-column-hover) !important;
+      }
+
+      /* Below the pointer, the glass of the active tab becomes clear. */
+      .tabbrowser-tab[selected]:hover .tab-background {
+        background: light-dark(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.17)) !important;
+      }
+
+      :is(.tab-label, .tab-close-button) {
+        color: inherit !important;
+      }
+
+      /* Firefox explains its pinned tabs here. */
+      #drag-to-pin-promo-card {
+        display: none !important;
+      }
+    }
+
+    /* The page has square corners. */
+    #tabbrowser-tabbox .browserContainer {
+      border-radius: 0 !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+  }
+
+  /* ---- Dragging --------------------------------------------------------- */
+
+  @media not -moz-pref("sidebar.verticalTabs") {
+    /* Firefox moves a dragged tab only as long as the pointer is on the strip. During a
+     * drag, the strip therefore reaches further, also above the page. The pointer may
+     * stray from the row as far as in Safari. */
+    #navigator-toolbox[movingtab] {
+      position: relative;
+      z-index: 5 !important;
+      overflow: visible !important;
+
+      #tabbrowser-tabs::before,
+      #tabbrowser-tabs::after {
+        content: "";
+        display: block !important;
+        position: absolute;
+        inset: -8px -400px 0;
+        z-index: -1;
+        margin: 0;
+        padding: 0;
+        border: none;
+      }
+
+      /* Below the row, this area is also in front of the bookmarks. The tab bar is a layer of
+       * its own (will-change), so it has to be raised as a whole. */
+      #TabsToolbar {
+        z-index: 1;
+      }
+
+      #tabbrowser-tabs::after {
+        inset: 100% -400px -100px;
+        z-index: 1;
+      }
+    }
+
+    /* Firefox moves a dragged tab with a transform, which anchors do not follow.
+     * Until the tab has settled, it therefore shows a live picture of the address
+     * bar, which itself waits outside the window. */
+    @media not (-moz-pref("sidebar.verticalTabs") or -moz-pref("kalahari.layout", "separate")) {
+      #navigator-toolbox:is([movingtab], :has(.tabbrowser-tab[selected][tabdrop-samewindow])) {
+        #urlbar {
+          inset-block: -200px auto !important;
+          pointer-events: none;
+        }
+
+        #stop-reload-button {
+          visibility: hidden;
+        }
+
+        .tabbrowser-tab[selected] > .tab-stack::after {
+          content: "";
+          position: absolute;
+          inset-block: 0;
+          inset-inline: calc(var(--ct-start) - 2px) calc(var(--ct-end) - 2px);
+          height: var(--ct-pill-height);
+          margin-block: auto;
+          background: -moz-element(#urlbar) 0 0 no-repeat;
+          pointer-events: none;
+        }
+      }
+    }
+
+    /* A dragged tab stops at the start of the strip. Once it has taken the first place there,
+     * it can be pulled further, which pins it. Firefox reads the limits from these margins. */
+    #tabbrowser-tabs[movingtab]:not(:has(.tabbrowser-tab[pinned])):has(
+      #tabbrowser-arrowscrollbox > :nth-child(1 of :not([hidden])):is([style*="translateX"], :has([style*="translateX"]))
+    ) {
+      margin-inline-start: -40px !important;
+      padding-inline-start: 40px !important;
+    }
+
+    #tabbrowser-tabs > #pinned-drop-indicator {
+      margin: 0 32px !important;
+
+      &[visible] {
+        position: absolute;
+        z-index: 5;
+        inset-inline-start: calc(anchor(--ct-tabs start) + 8px);
+        box-sizing: border-box;
+        min-width: 0 !important;
+        width: var(--ct-strip-height);
+        height: var(--ct-strip-height) !important;
+        padding: 0 !important;
+        justify-content: center !important;
+        align-items: center !important;
+        outline: none !important;
+        background:
+          linear-gradient(var(--ct-button), var(--ct-button)),
+          linear-gradient(var(--ct-bar, var(--ct-frame)), var(--ct-bar, var(--ct-frame))) !important;
+        border-radius: 99px !important;
+        box-shadow: var(--ct-glass);
+        color: inherit !important;
+        opacity: 0;
+        transition: opacity 120ms !important;
+      }
+
+      &[visible][interactive] {
+        opacity: 1;
+      }
+    }
+  }
+}
+}
+
+/* ---- Menus --------------------------------------------------------------- */
+
+/* On macOS, menus and panels get the translucent material of the system. */
+@media (-moz-platform: macos) {
+  menupopup,
+  panel:is([type="arrow"], [type="autocomplete-richlistbox"]) {
+    --panel-background: transparent !important;
+    --panel-background-color: transparent !important;
+    --panel-border-color: transparent !important;
+    --panel-border-radius: 12px !important;
+    appearance: menupopup !important;
+  }
+}
+
+/* ---- The tools below the vertical tabs ------------------------------------- */
+
+/* They are inside of an element of Firefox, where only simple selectors apply. The column of
+ * Safari contains nothing except the tabs. */
+@media -moz-pref("sidebar.verticalTabs") {
+  #sidebar-tools-and-extensions-splitter,
+  .buttons-wrapper:has(> .tools-and-extensions) {
+    display: none !important;
+  }
+}
+
+/* ---- Page ------------------------------------------------------------------ */
+
+/* The page has no shadow at its edges. */
+#tabbrowser-tabbox,
+.browserContainer {
+  box-shadow: none !important;
+}

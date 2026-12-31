@@ -1,0 +1,27 @@
+/* The box inside of the strip. It belongs to a shadow tree, which only the stylesheets of an
+ * author can reach by its name. Firefox ignores such rules in those of a user, which is why
+ * they are not part of script.css. */
+
+/* While the strip glides to another width, its layout is final already. It reaches out to
+ * where it still seems to be, or shows only a part of itself. */
+:root[ct-strip] #tabbrowser-arrowscrollbox[ct-stretching]::part(scrollbox) {
+  margin: 0 calc(-1 * var(--ct-out-right)) 0 calc(-1 * var(--ct-out-left));
+  padding: 0 var(--ct-out-right) 0 var(--ct-out-left);
+  border-radius: 99px;
+  background: var(--ct-well);
+  clip-path: inset(0 var(--ct-in-right) 0 var(--ct-in-left) round 99px);
+}
+
+/* The ring in a new tab begins outside of the strip. */
+#tabbrowser-tabs[ct-fresh] > #tabbrowser-arrowscrollbox:not([overflowing])::part(scrollbox) {
+  overflow: visible;
+}
+
+/* The outline of this panel has an arrow, which the script draws. */
+#ct-page-panel::part(content) {
+  border: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
